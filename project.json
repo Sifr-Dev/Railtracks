@@ -1,6 +1,9 @@
 {
-  "name": "ashfall",
-  "description": "Rails retention and evidence product",
+  "name": "Railtracks",
+  "displayName": "Railtracks",
+  "repo": "ashfall",
+  "description": "Rails retention and erasure-evidence application",
+  "summary": "Validated personal-data declarations, transactional delete/pseudonymize/retain execution, append-only HMAC receipts and fail-closed due reports in Rails and PostgreSQL.",
   "stack": [
     "rails"
   ],
