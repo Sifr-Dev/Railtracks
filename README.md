@@ -5,10 +5,10 @@
 [![Ruby](https://img.shields.io/badge/RUBY-4.0-cc342d?style=for-the-badge&logo=ruby&logoColor=white&labelColor=1b1f27)](https://www.ruby-lang.org/)
 [![Rails](https://img.shields.io/badge/RAILS-8.1-cc0000?style=for-the-badge&logo=rubyonrails&logoColor=white&labelColor=1b1f27)](https://rubyonrails.org/)
 [![PostgreSQL](https://img.shields.io/badge/POSTGRESQL-18-4169e1?style=for-the-badge&logo=postgresql&logoColor=white&labelColor=1b1f27)](https://www.postgresql.org/)
-[![CI](https://github.com/Sifr-Dev/ashfall/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/ashfall/actions/workflows/ci.yml)
+[![CI](https://github.com/Sifr-Dev/Railtracks/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Railtracks/actions/workflows/ci.yml)
 
-> The GitHub repository is still `Sifr-Dev/ashfall`; Railtracks is the product
-> name. Ruby namespaces (`Ashfall::*`) and database names are unchanged.
+> The repository is `Sifr-Dev/Railtracks`. Ruby namespaces (`Ashfall::*`) and
+> database names are unchanged.
 
 ## What it is
 
@@ -70,8 +70,8 @@ and Bundler. Development and test use a project-local cluster on port 55432,
 not the system service.
 
 ```sh
-git clone https://github.com/Sifr-Dev/ashfall.git
-cd ashfall
+git clone https://github.com/Sifr-Dev/Railtracks.git
+cd Railtracks
 mise install --locked
 mise exec -- bundle install
 
@@ -171,4 +171,9 @@ workflow; throughput has not been measured or claimed.
 
 ## License
 
-No licence file is present in this repository, so no reuse licence is granted.
+**No licence is granted.** This repository has no `LICENSE` file and no other
+statement — metadata, badge, release note or package manifest — grants reuse
+rights. All rights are reserved by the copyright holder: copying, modifying,
+redistributing or sublicensing this code needs written permission. In
+particular, this project is not MIT-licensed even if a directory listing,
+scanner or aggregator shows it as such.
