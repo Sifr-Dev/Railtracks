@@ -2,7 +2,7 @@
 
 require "time"
 
-module Ashfall
+module Railtracks
   # Writes erasure receipts exactly once per erasure event.
   #
   # Two independent durable guards make duplicate handling safe:

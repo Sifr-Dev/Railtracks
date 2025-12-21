@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-module Ashfall
+module Railtracks
   class RetentionPeriodTest < ActiveSupport::TestCase
     test "parses bounded duration units" do
       assert_equal 86_400, RetentionPeriod.parse("1 day").seconds
@@ -12,12 +12,12 @@ module Ashfall
 
     test "rejects ambiguous, zero, and excessive durations" do
       %w[forever "30" "1 month 2 days" "0 days" "101 years" "-1 day"].each do |value|
-        assert_raises(Ashfall::Registry::InvalidDeclaration) { RetentionPeriod.parse(value) }
+        assert_raises(Railtracks::Registry::InvalidDeclaration) { RetentionPeriod.parse(value) }
       end
     end
 
     test "a plan exposes a UTC due date when requested" do
-      registry = Ashfall::Registry.new([
+      registry = Railtracks::Registry.new([
         { model: "User", column: "email", category: :contact, action: :delete, retention: "30 days", justification: nil }
       ])
       plan = registry.plan(subject: "subject-1", as_of: Time.utc(2026, 1, 1, 12))
