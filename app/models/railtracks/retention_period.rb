@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Ashfall
+module Railtracks
   class RetentionPeriod
     UNITS = {
       "day" => 86_400,

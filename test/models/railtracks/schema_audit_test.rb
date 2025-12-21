@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-module Ashfall
+module Railtracks
   class SchemaAuditTest < ActiveSupport::TestCase
     FakeModel = Data.define(:name, :column_names)
 
@@ -18,7 +18,7 @@ module Ashfall
 
     test "reports every schema coverage gap without executing queries" do
       models = [ FakeModel.new("User", %w[email name created_at]) ]
-      findings = Ashfall::SchemaAudit.new(Ashfall::Registry.new(declarations), models).findings
+      findings = Railtracks::SchemaAudit.new(Railtracks::Registry.new(declarations), models).findings
 
       assert_equal [
         [ :unknown_model, "LegacyUser", "email" ],
@@ -29,9 +29,9 @@ module Ashfall
     end
 
     test "a fully declared model has no findings" do
-      registry = Ashfall::Registry.new(declarations.first(2))
+      registry = Railtracks::Registry.new(declarations.first(2))
       models = [ FakeModel.new("User", %w[email name]) ]
-      assert_empty Ashfall::SchemaAudit.new(registry, models).findings
+      assert_empty Railtracks::SchemaAudit.new(registry, models).findings
     end
   end
 end

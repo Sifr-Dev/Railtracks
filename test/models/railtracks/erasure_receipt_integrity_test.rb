@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-module Ashfall
+module Railtracks
   # These tests exercise the PostgreSQL boundary directly. Active Record model
   # guards are covered in ReceiptStoreTest; here every assertion goes through
   # raw SQL so a schema.rb-only database that lost the constraints or triggers

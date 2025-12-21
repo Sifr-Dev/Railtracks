@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-module Ashfall
+module Railtracks
   class SchemaFingerprintTest < ActiveSupport::TestCase
     FakeModel = Data.define(:name, :column_names)
 

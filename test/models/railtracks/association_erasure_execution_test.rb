@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-module Ashfall
+module Railtracks
   class AssociationErasureExecutionTest < ActiveSupport::TestCase
     setup do
       Note.delete_all
@@ -26,11 +26,11 @@ module Ashfall
         { model: "Note", column: "user_id", category: :identifier, action: :retain, retention: "7 years", justification: "Audit" },
         { model: "Note", column: "id", category: :identifier, action: :retain, retention: "7 years", justification: "Audit" }
       ]
-      Ashfall::Registry.new(declarations)
+      Railtracks::Registry.new(declarations)
     end
 
     test "erases related notes in the same transaction" do
-      receipt = Ashfall::AssociationErasureExecution.new(registry: registry, model_classes: [ User, Note ], secret: "test-secret").call("subject-1")
+      receipt = Railtracks::AssociationErasureExecution.new(registry: registry, model_classes: [ User, Note ], secret: "test-secret").call("subject-1")
       @note.reload
       @user.reload
       assert_nil @note.body
@@ -43,9 +43,9 @@ module Ashfall
       declarations = registry.plan(subject: "schema").map do |declaration|
         declaration.except(:subject, :due_at).merge(column: declaration[:column] == "body" ? "missing" : declaration[:column])
       end
-      bad = Ashfall::Registry.new(declarations)
-      assert_raises(Ashfall::ErasureExecution::SchemaMismatch) do
-        Ashfall::AssociationErasureExecution.new(registry: bad, model_classes: [ User, Note ], secret: "test-secret").call("subject-1")
+      bad = Railtracks::Registry.new(declarations)
+      assert_raises(Railtracks::ErasureExecution::SchemaMismatch) do
+        Railtracks::AssociationErasureExecution.new(registry: bad, model_classes: [ User, Note ], secret: "test-secret").call("subject-1")
       end
       assert_equal "Private body", @note.reload.body
       assert_equal "Example Person", @user.reload.name

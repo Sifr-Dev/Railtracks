@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Ashfall
+module Railtracks
   # Answers "which subjects are due for erasure now?" from stored evidence.
   #
   # This is a bounded administrative query, not a deletion workflow. It reports

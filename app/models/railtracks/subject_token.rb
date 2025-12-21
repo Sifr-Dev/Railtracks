@@ -2,8 +2,8 @@
 
 require "openssl"
 
-module Ashfall
-  # The single identifier Ashfall keeps for an erased person.
+module Railtracks
+  # The single identifier Railtracks keeps for an erased person.
   #
   # A token is an HMAC over the original subject reference, so the reference
   # cannot be recovered from it. Only a value that already matches the token

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Ashfall
+module Railtracks
   # Runs an erasure plan and records its receipt in the same transaction.
   #
   # The receipt write shares the erasure transaction, so if evidence cannot be
@@ -15,7 +15,7 @@ module Ashfall
       @store = store
     end
 
-    # Returns the persisted Ashfall::ErasureReceipt. The caller can check
+    # Returns the persisted Railtracks::ErasureReceipt. The caller can check
     # receipt.verified?(secret) and receipt.actions without trusting this call.
     def call(subject_ref, model: "User", idempotency_key: nil)
       raise ErasureExecution::SubjectNotFound, "Subject reference is required" if subject_ref.blank?

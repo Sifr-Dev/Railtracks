@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Ashfall
+module Railtracks
   class ErasureExecutionTest < ActiveSupport::TestCase
     def declarations(extra: [])
       [
@@ -14,11 +14,11 @@ module Ashfall
     end
 
     def registry(extra: [])
-      Ashfall::Registry.new(declarations(extra: extra))
+      Railtracks::Registry.new(declarations(extra: extra))
     end
 
     def execution(extra: [])
-      Ashfall::ErasureExecution.new(registry: registry(extra: extra), model_classes: [ User ], secret: "test-secret")
+      Railtracks::ErasureExecution.new(registry: registry(extra: extra), model_classes: [ User ], secret: "test-secret")
     end
 
     setup do
@@ -52,7 +52,7 @@ module Ashfall
 
     test "schema gaps fail before writing" do
       original = @user.email
-      assert_raises(Ashfall::ErasureExecution::SchemaMismatch) do
+      assert_raises(Railtracks::ErasureExecution::SchemaMismatch) do
         execution(extra: [ { model: "User", column: "phone", category: :contact, action: :delete, retention: "30 days", justification: nil } ]).call("subject-1")
       end
       assert_equal original, @user.reload.email
@@ -76,8 +76,8 @@ module Ashfall
     end
 
     test "secret is required" do
-      assert_raises(Ashfall::ErasureExecution::ConfigurationError) do
-        Ashfall::ErasureExecution.new(registry: registry, model_classes: [ User ], secret: "")
+      assert_raises(Railtracks::ErasureExecution::ConfigurationError) do
+        Railtracks::ErasureExecution.new(registry: registry, model_classes: [ User ], secret: "")
       end
     end
   end

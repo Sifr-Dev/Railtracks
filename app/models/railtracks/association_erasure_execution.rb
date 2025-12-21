@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Ashfall
+module Railtracks
   class AssociationErasureExecution
     def initialize(registry:, model_classes:, secret:)
       @base = ErasureExecution.new(registry: registry, model_classes: model_classes, secret: secret)
