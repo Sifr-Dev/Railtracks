@@ -3,7 +3,7 @@
 require "openssl"
 require "time"
 
-module Ashfall
+module Railtracks
   class ErasureExecution
     class Error < StandardError; end
     class SubjectNotFound < Error; end

@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-module Ashfall
+module Railtracks
   class RecordedErasureExecutionTest < ActiveSupport::TestCase
     test "forwards a caller's stable idempotency key to the stored receipt" do
       receipt = Struct.new(:subject, :model, :schema_fingerprint, :actions, :completed_at).new(

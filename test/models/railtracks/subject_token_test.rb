@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-module Ashfall
+module Railtracks
   class SubjectTokenTest < ActiveSupport::TestCase
     test "derives a token that does not contain the reference" do
       token = SubjectToken.derive(secret: "test-secret", subject_ref: "person@example.test")

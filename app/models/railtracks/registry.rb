@@ -1,6 +1,6 @@
 require "yaml"
 
-module Ashfall
+module Railtracks
   class Registry
     Category = Data.define(:model, :column, :category, :action, :retention, :justification)
     ACTIONS = %i[delete pseudonymize retain].freeze

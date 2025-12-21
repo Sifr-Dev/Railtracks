@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-module Ashfall
+module Railtracks
   class ReceiptStoreTest < ActiveSupport::TestCase
     setup do
       @store = ReceiptStore.new(secret: "test-secret")
