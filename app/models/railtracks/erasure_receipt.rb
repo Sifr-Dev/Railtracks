@@ -5,7 +5,7 @@ require "json"
 require "openssl"
 require "time"
 
-module Ashfall
+module Railtracks
   # Durable, append-only evidence that a declared erasure plan completed.
   #
   # A receipt stores only the pseudonymous subject token, the canonical model

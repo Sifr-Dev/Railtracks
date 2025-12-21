@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Ashfall
+module Railtracks
   class SchemaAudit
     Finding = Data.define(:kind, :model, :column, :message)
     ORDER = { unknown_model: 0, unknown_column: 1, undeclared_column: 2 }.freeze
