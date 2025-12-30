@@ -11,10 +11,10 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
--- Name: ashfall_erasure_receipts_row_append_only(); Type: FUNCTION; Schema: public; Owner: -
+-- Name: railtracks_erasure_receipts_row_append_only(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.ashfall_erasure_receipts_row_append_only() RETURNS trigger
+CREATE FUNCTION public.railtracks_erasure_receipts_row_append_only() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -25,10 +25,10 @@ $$;
 
 
 --
--- Name: ashfall_erasure_receipts_truncate_guard(); Type: FUNCTION; Schema: public; Owner: -
+-- Name: railtracks_erasure_receipts_truncate_guard(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.ashfall_erasure_receipts_truncate_guard() RETURNS trigger
+CREATE FUNCTION public.railtracks_erasure_receipts_truncate_guard() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -76,10 +76,10 @@ CREATE TABLE public.erasure_receipts (
     CONSTRAINT erasure_receipts_actions_array CHECK ((jsonb_typeof(actions) = 'array'::text)),
     CONSTRAINT erasure_receipts_fingerprint_format CHECK (((fingerprint)::text ~ '^[0-9a-f]{64}$'::text)),
     CONSTRAINT erasure_receipts_idempotency_key_format CHECK (((idempotency_key)::text ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$'::text)),
+    CONSTRAINT erasure_receipts_model_format CHECK (((model)::text ~ '^[A-Z][A-Za-z0-9_:]*$'::text)),
     CONSTRAINT erasure_receipts_schema_fingerprint_format CHECK (((schema_fingerprint)::text ~ '^[0-9a-f]{64}$'::text)),
     CONSTRAINT erasure_receipts_signature_format CHECK (((signature)::text ~ '^[0-9a-f]{64}$'::text)),
-    CONSTRAINT erasure_receipts_subject_token_format CHECK (((subject_token)::text ~ '^ashfall:[0-9a-f]{64}$'::text)),
-    CONSTRAINT erasure_receipts_model_format CHECK (((model)::text ~ '^[A-Z][A-Za-z0-9_:]*$'::text))
+    CONSTRAINT erasure_receipts_subject_token_format CHECK (((subject_token)::text ~ '^railtracks:[0-9a-f]{64}$'::text))
 );
 
 
@@ -270,14 +270,14 @@ CREATE UNIQUE INDEX index_users_on_subject_ref ON public.users USING btree (subj
 -- Name: erasure_receipts erasure_receipts_row_append_only; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER erasure_receipts_row_append_only BEFORE DELETE OR UPDATE ON public.erasure_receipts FOR EACH ROW EXECUTE FUNCTION public.ashfall_erasure_receipts_row_append_only();
+CREATE TRIGGER erasure_receipts_row_append_only BEFORE DELETE OR UPDATE ON public.erasure_receipts FOR EACH ROW EXECUTE FUNCTION public.railtracks_erasure_receipts_row_append_only();
 
 
 --
 -- Name: erasure_receipts erasure_receipts_truncate_guard; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER erasure_receipts_truncate_guard BEFORE TRUNCATE ON public.erasure_receipts FOR EACH STATEMENT EXECUTE FUNCTION public.ashfall_erasure_receipts_truncate_guard();
+CREATE TRIGGER erasure_receipts_truncate_guard BEFORE TRUNCATE ON public.erasure_receipts FOR EACH STATEMENT EXECUTE FUNCTION public.railtracks_erasure_receipts_truncate_guard();
 
 
 --
