@@ -23,8 +23,8 @@ module Railtracks
       assert_equal token, SubjectToken.derive(secret: "test-secret", subject_ref: token)
     end
 
-    test "hashes a forged ashfall prefix instead of trusting it" do
-      forged = "ashfall:forged"
+    test "hashes a forged railtracks prefix instead of trusting it" do
+      forged = "railtracks:forged"
       refute SubjectToken.valid?(forged)
       token = SubjectToken.derive(secret: "test-secret", subject_ref: forged)
       assert_match SubjectToken::FORMAT, token

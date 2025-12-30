@@ -24,13 +24,13 @@ module Railtracks
     # each destructive probe in a savepoint so its rollback preserves the fixture
     # and leaves the test transaction usable for the assertions that follow.
     def expect_rejected_sql(exception = ActiveRecord::StatementInvalid)
-      @connection.execute("SAVEPOINT ashfall_receipt_probe")
+      @connection.execute("SAVEPOINT railtracks_receipt_probe")
       yield
       raise "expected the database to reject this statement"
     rescue exception
-      @connection.execute("ROLLBACK TO SAVEPOINT ashfall_receipt_probe")
+      @connection.execute("ROLLBACK TO SAVEPOINT railtracks_receipt_probe")
     ensure
-      @connection.execute("RELEASE SAVEPOINT ashfall_receipt_probe")
+      @connection.execute("RELEASE SAVEPOINT railtracks_receipt_probe")
     end
 
     test "the schema and triggers exist in the database" do
@@ -90,7 +90,7 @@ module Railtracks
     test "there is no route that erases, reads, or deletes receipts" do
       paths = Rails.application.routes.routes.map { |route| route.path.spec.to_s }
 
-      assert_empty paths.grep(/erasure|receipt|ashfall/)
+      assert_empty paths.grep(/erasure|receipt|railtracks/)
     end
   end
 end
