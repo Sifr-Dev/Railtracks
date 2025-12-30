@@ -18,7 +18,7 @@ module Railtracks
   class ErasureReceipt < ApplicationRecord
     self.table_name = "erasure_receipts"
 
-    DOMAIN = "ashfall.erasure-receipt.v1"
+    DOMAIN = "railtracks.erasure-receipt.v1"
     HEX64 = /\A[0-9a-f]{64}\z/
     MODEL_NAME = /\A[A-Z][A-Za-z0-9_:]*\z/
     IDEMPOTENCY_KEY = /\A[A-Za-z0-9][A-Za-z0-9._:-]{7,127}\z/

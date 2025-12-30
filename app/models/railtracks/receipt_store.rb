@@ -115,7 +115,7 @@ module Railtracks
 
     def validate_payload!(payload, idempotency_key)
       unless SubjectToken.valid?(payload["subject_token"])
-        raise InvalidReceipt, "Subject token must be an ashfall HMAC token"
+        raise InvalidReceipt, "Subject token must be an railtracks HMAC token"
       end
       unless payload["model"].match?(ErasureReceipt::MODEL_NAME)
         raise InvalidReceipt, "Model name is not a loaded model name"
