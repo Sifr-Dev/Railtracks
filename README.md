@@ -1,6 +1,10 @@
+<p align="center"><img src="assets/negative-mark.svg" alt="Negative" width="72" height="72"></p>
+
 # Railtracks
 
 **Rails retention planning and verifiable erasure evidence — a technical control, not legal advice.**
+
+**English** | [العربية](README.ar.md)
 
 [![Ruby](https://img.shields.io/badge/RUBY-4.0-cc342d?style=for-the-badge&logo=ruby&logoColor=white&labelColor=1b1f27)](https://www.ruby-lang.org/)
 [![Rails](https://img.shields.io/badge/RAILS-8.1-cc0000?style=for-the-badge&logo=rubyonrails&logoColor=white&labelColor=1b1f27)](https://rubyonrails.org/)
