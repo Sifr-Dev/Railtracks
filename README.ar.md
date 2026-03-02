@@ -1,3 +1,5 @@
+<div dir="rtl" align="right">
+
 <p align="center"><img src="assets/negative-mark.svg" alt="Negative" width="72" height="72"></p>
 
 # Railtracks
@@ -146,7 +148,7 @@ plan.each { |entry| puts "#{entry[:model]}.#{entry[:column]} => #{entry[:action]
 ### 2. التنفيذ وتسجيل الإيصال في نداء واحد
 
 ```ruby
-secret = Rails.application.credentials.railtracks_secret            # أي مصدر سري موثوق
+secret = Rails.application.credentials.railtracks_secret
 execution = Railtracks::ErasureExecution.new(
   registry: registry,
   model_classes: [User, Note],
@@ -169,11 +171,19 @@ recorded.verified?(secret)   # => true
 ```ruby
 report = Railtracks::DueForErasure.new(registry: registry, secret: secret).call(limit: 100)
 
-report.due_count     # عدد الإيصالات التي انقضت أطول مدة احتفاظ مُفصح عنها
-report.complete?     # false إذا جرى تخطّي أو اقتطاع أي دليل
-report.entries       # Data objects تحوي subject_token وmodel وdue_at وretention
-report.undatable     # إيصالات سليمة بلا إفصاح حالي
-report.unverifiable  # إيصالات فشلت في HMAC أو البصمة
+report.due_count
+report.complete?
+report.entries
+report.undatable
+report.unverifiable
+```
+
+```text
+report.due_count     عدد الإيصالات التي انقضت أطول مدة احتفاظ مُفصح عنها
+report.complete?     false إذا جرى تخطّي أو اقتطاع أي دليل
+report.entries       Data objects تحوي subject_token وmodel وdue_at وretention
+report.undatable     إيصالات سليمة بلا إفصاح حالي
+report.unverifiable  إيصالات فشلت في HMAC أو البصمة
 ```
 
 هذا استعلام إداري محدود، وليس سير عمل حذف. لا يعيد أبدًا إخفاء دليل لا يستطيع
@@ -344,3 +354,5 @@ bundle exec brakeman --quiet --no-pager --exit-on-warn --exit-on-error
 ---
 
 [English README](README.md) · [Negative](https://github.com/Sifr-Dev)
+
+</div>
