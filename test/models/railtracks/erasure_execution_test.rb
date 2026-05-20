@@ -50,6 +50,16 @@ module Railtracks
       assert_equal first, @user.reload.subject_ref
     end
 
+    test "retained columns are not rewritten by the erasure" do
+      retained_at = Time.utc(2026, 1, 1)
+      @user.update_column(:updated_at, retained_at)
+
+      receipt = execution.call("subject-1")
+
+      assert_equal retained_at, @user.reload.updated_at
+      assert_equal :retained, receipt[:actions].find { |action| action[:column] == "updated_at" }[:action]
+    end
+
     test "schema gaps fail before writing" do
       original = @user.email
       assert_raises(Railtracks::ErasureExecution::SchemaMismatch) do
