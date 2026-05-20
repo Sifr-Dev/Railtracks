@@ -65,11 +65,14 @@ module Railtracks
       @registry.actions_for(model).map do |declaration|
         case declaration.action
         when :delete
-          user.update!(declaration.column => nil)
+          # Write only the declared column. update! would move updated_at even
+          # when the plan says to retain it, so the receipt would claim a retain
+          # that did not happen.
+          user.update_columns(declaration.column => nil)
           { column: declaration.column, action: :deleted }
         when :pseudonymize
           value = declaration.column == "subject_ref" ? subject_token(subject_ref) : pseudonym(user, declaration.column)
-          user.update!(declaration.column => value)
+          user.update_columns(declaration.column => value)
           { column: declaration.column, action: :pseudonymized }
         when :retain
           { column: declaration.column, action: :retained }
