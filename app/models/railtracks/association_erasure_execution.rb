@@ -34,9 +34,9 @@ module Railtracks
       @registry.actions_for("Note").each do |declaration|
         case declaration.action
         when :delete
-          note.update!(declaration.column => nil)
+          note.update_columns(declaration.column => nil)
         when :pseudonymize
-          note.update!(declaration.column => "erased-#{OpenSSL::HMAC.hexdigest("SHA256", @secret, "note:#{note.id}:#{declaration.column}")}")
+          note.update_columns(declaration.column => "erased-#{OpenSSL::HMAC.hexdigest("SHA256", @secret, "note:#{note.id}:#{declaration.column}")}")
         end
       end
     end
