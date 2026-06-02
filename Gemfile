@@ -1,13 +1,15 @@
 source "https://rubygems.org"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
-gem "rails", "~> 8.1.1", ">= 8.1.4.1"
+gem "rails", "~> 8.1.4.1"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
-# Use postgresql as the database for Active Record
-gem "pg", "~> 1.6.2"
+# Use SQLite for local development, the demo, and the test suite
+gem "sqlite3", "~> 2.9.4"
+# Use postgresql as the production database for Active Record
+gem "pg", "~> 1.6.3"
 # Use the Puma web server [https://github.com/puma/puma]
-gem "puma", "~> 7.1.0"
+gem "puma", "6.6.0"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 
@@ -19,7 +21,7 @@ gem "tzinfo-data", platforms: %i[ windows jruby ]
 
 # Use the database-backed adapters for Rails.cache, Active Job, and Action Cable
 gem "solid_cache"
-gem "solid_queue", "1.2.4"
+gem "solid_queue", "1.4.0"
 gem "solid_cable"
 
 # Reduces boot times through caching; required in config/boot.rb
@@ -39,7 +41,7 @@ group :development, :test do
   gem "bundler-audit", require: false
 
   # Static analysis for security vulnerabilities [https://brakemanscanner.org/]
-  gem "brakeman", "7.1.1"
+  gem "brakeman", "8.0.4"
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
@@ -53,5 +55,5 @@ end
 group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
-  gem "selenium-webdriver", "4.38.0"
+  gem "selenium-webdriver", "4.44.0"
 end
