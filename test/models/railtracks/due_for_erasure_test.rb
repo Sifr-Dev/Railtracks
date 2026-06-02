@@ -48,8 +48,8 @@ module Railtracks
           (subject_token, model, schema_fingerprint, idempotency_key, actions, completed_at, fingerprint, signature, created_at, updated_at)
         VALUES
           ('#{subject_token}', 'User', '#{"a" * 64}', 'bypass-insert-0001',
-           '[{"column":"email","action":"pseudonymized"}]'::jsonb, '2025-01-06 00:00:00',
-           '#{"e" * 64}', '#{"f" * 64}', NOW(), NOW())
+           #{json_array_literal('[{"column":"email","action":"pseudonymized"}]')}, '2025-01-06 00:00:00.000000',
+           '#{"e" * 64}', '#{"f" * 64}', '2025-01-06 00:00:00.000000', '2025-01-06 00:00:00.000000')
       SQL
       ErasureReceipt.find_by!(idempotency_key: "bypass-insert-0001")
     end
@@ -152,7 +152,7 @@ module Railtracks
 
       connection.execute("SAVEPOINT tamper_probe")
       assert_raises(ActiveRecord::StatementInvalid) do
-        connection.execute("UPDATE erasure_receipts SET actions = '[]'::jsonb WHERE id = #{receipt.id}")
+        connection.execute("UPDATE erasure_receipts SET actions = #{json_array_literal('[]')} WHERE id = #{receipt.id}")
       end
       connection.execute("ROLLBACK TO SAVEPOINT tamper_probe")
       connection.execute("RELEASE SAVEPOINT tamper_probe")

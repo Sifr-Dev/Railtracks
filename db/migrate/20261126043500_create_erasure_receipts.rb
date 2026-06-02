@@ -8,13 +8,15 @@
 # * the idempotency key ensures one receipt per request, even if the plan
 #   changed between retries.
 #
-# Triggers reject UPDATE and DELETE for every row, and reject TRUNCATE while
-# the table still holds evidence (an empty table may be reset, which keeps test
-# setup simple without weakening the guard for real data).
+# Triggers reject UPDATE and DELETE for every row. PostgreSQL also rejects
+# TRUNCATE while the table still holds evidence; SQLite has no TRUNCATE
+# statement, so its delete trigger covers bulk removal. An empty PostgreSQL
+# table may be reset, which keeps test setup simple without weakening the guard
+# for real data.
 #
-# The project uses db/structure.sql because these triggers and constraints are
-# not representable in schema.rb; a schema.rb build would silently lose the
-# append-only boundary.
+# The project uses db/structure.sql on PostgreSQL and db/sqlite_structure.sql on
+# SQLite because these triggers and constraints are not representable in
+# schema.rb; a schema.rb build would silently lose the append-only boundary.
 class CreateErasureReceipts < ActiveRecord::Migration[8.1]
   def up
     create_table :erasure_receipts do |t|
@@ -22,40 +24,93 @@ class CreateErasureReceipts < ActiveRecord::Migration[8.1]
       t.string :model, null: false
       t.string :schema_fingerprint, null: false
       t.string :idempotency_key, null: false
-      t.jsonb :actions, null: false, default: []
+      if postgresql?
+        t.jsonb :actions, null: false, default: []
+      else
+        t.json :actions, null: false, default: []
+      end
       t.datetime :completed_at, null: false
       t.string :fingerprint, null: false
       t.string :signature, null: false
 
       t.timestamps
+
+      add_receipt_constraints(t)
     end
 
     add_index :erasure_receipts, [ :subject_token, :model, :schema_fingerprint ], unique: true, name: "index_erasure_receipts_on_plan_key"
     add_index :erasure_receipts, :idempotency_key, unique: true
 
-    add_check_constraint :erasure_receipts,
-      "subject_token ~ '^railtracks:[0-9a-f]{64}$'",
-      name: "erasure_receipts_subject_token_format"
-    add_check_constraint :erasure_receipts,
-      "model ~ '^[A-Z][A-Za-z0-9_:]*$'",
-      name: "erasure_receipts_model_format"
-    add_check_constraint :erasure_receipts,
-      "schema_fingerprint ~ '^[0-9a-f]{64}$'",
-      name: "erasure_receipts_schema_fingerprint_format"
-    add_check_constraint :erasure_receipts,
-      "idempotency_key ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$'",
-      name: "erasure_receipts_idempotency_key_format"
-    add_check_constraint :erasure_receipts,
-      "fingerprint ~ '^[0-9a-f]{64}$'",
-      name: "erasure_receipts_fingerprint_format"
-    add_check_constraint :erasure_receipts,
-      "signature ~ '^[0-9a-f]{64}$'",
-      name: "erasure_receipts_signature_format"
-    add_check_constraint :erasure_receipts,
-      "jsonb_typeof(actions) = 'array'",
-      name: "erasure_receipts_actions_array"
+    if postgresql?
+      execute postgresql_triggers
+    else
+      execute sqlite_update_trigger
+      execute sqlite_delete_trigger
+    end
+  end
 
-    execute <<~SQL
+  def down
+    if postgresql?
+      execute <<~SQL
+        DROP TRIGGER IF EXISTS erasure_receipts_truncate_guard ON erasure_receipts;
+        DROP TRIGGER IF EXISTS erasure_receipts_row_append_only ON erasure_receipts;
+        DROP FUNCTION IF EXISTS railtracks_erasure_receipts_truncate_guard();
+        DROP FUNCTION IF EXISTS railtracks_erasure_receipts_row_append_only();
+      SQL
+    else
+      execute "DROP TRIGGER IF EXISTS erasure_receipts_delete_guard"
+      execute "DROP TRIGGER IF EXISTS erasure_receipts_row_append_only"
+    end
+    drop_table :erasure_receipts
+  end
+
+  private
+
+  def postgresql?
+    connection.adapter_name == "PostgreSQL"
+  end
+
+  def add_receipt_constraints(table)
+    if postgresql?
+      table.check_constraint "subject_token ~ '^railtracks:[0-9a-f]{64}$'",
+        name: "erasure_receipts_subject_token_format"
+      table.check_constraint "model ~ '^[A-Z][A-Za-z0-9_:]*$'",
+        name: "erasure_receipts_model_format"
+      table.check_constraint "schema_fingerprint ~ '^[0-9a-f]{64}$'",
+        name: "erasure_receipts_schema_fingerprint_format"
+      table.check_constraint "idempotency_key ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$'",
+        name: "erasure_receipts_idempotency_key_format"
+      table.check_constraint "fingerprint ~ '^[0-9a-f]{64}$'",
+        name: "erasure_receipts_fingerprint_format"
+      table.check_constraint "signature ~ '^[0-9a-f]{64}$'",
+        name: "erasure_receipts_signature_format"
+      table.check_constraint "jsonb_typeof(actions) = 'array'",
+        name: "erasure_receipts_actions_array"
+    else
+      # SQLite has no regular expression operator. Length plus GLOB gives the
+      # same shape checks without a regular expression engine: the character
+      # class negation rejects any character outside the accepted set.
+      table.check_constraint "length(subject_token) = 75 AND subject_token GLOB 'railtracks:*' " \
+        "AND substr(subject_token, 12) NOT GLOB '*[^0-9a-f]*'",
+        name: "erasure_receipts_subject_token_format"
+      table.check_constraint "model GLOB '[A-Z]*' AND model NOT GLOB '*[^A-Za-z0-9_:]*'",
+        name: "erasure_receipts_model_format"
+      table.check_constraint "length(schema_fingerprint) = 64 AND schema_fingerprint NOT GLOB '*[^0-9a-f]*'",
+        name: "erasure_receipts_schema_fingerprint_format"
+      table.check_constraint "length(idempotency_key) BETWEEN 8 AND 128 " \
+        "AND idempotency_key GLOB '[A-Za-z0-9]*' AND idempotency_key NOT GLOB '*[^A-Za-z0-9._:-]*'",
+        name: "erasure_receipts_idempotency_key_format"
+      table.check_constraint "length(fingerprint) = 64 AND fingerprint NOT GLOB '*[^0-9a-f]*'",
+        name: "erasure_receipts_fingerprint_format"
+      table.check_constraint "length(signature) = 64 AND signature NOT GLOB '*[^0-9a-f]*'",
+        name: "erasure_receipts_signature_format"
+      table.check_constraint "json_valid(actions) AND json_type(actions) = 'array'",
+        name: "erasure_receipts_actions_array"
+    end
+  end
+
+  def postgresql_triggers
+    <<~SQL
       CREATE FUNCTION railtracks_erasure_receipts_row_append_only()
       RETURNS trigger
       LANGUAGE plpgsql
@@ -89,13 +144,25 @@ class CreateErasureReceipts < ActiveRecord::Migration[8.1]
     SQL
   end
 
-  def down
-    execute <<~SQL
-      DROP TRIGGER IF EXISTS erasure_receipts_truncate_guard ON erasure_receipts;
-      DROP TRIGGER IF EXISTS erasure_receipts_row_append_only ON erasure_receipts;
-      DROP FUNCTION IF EXISTS railtracks_erasure_receipts_truncate_guard();
-      DROP FUNCTION IF EXISTS railtracks_erasure_receipts_row_append_only();
+  def sqlite_update_trigger
+    <<~SQL
+      CREATE TRIGGER erasure_receipts_row_append_only
+        BEFORE UPDATE ON erasure_receipts
+        FOR EACH ROW
+      BEGIN
+        SELECT RAISE(ABORT, 'erasure_receipts is append-only (UPDATE rejected)');
+      END
     SQL
-    drop_table :erasure_receipts
+  end
+
+  def sqlite_delete_trigger
+    <<~SQL
+      CREATE TRIGGER erasure_receipts_delete_guard
+        BEFORE DELETE ON erasure_receipts
+        FOR EACH ROW
+      BEGIN
+        SELECT RAISE(ABORT, 'erasure_receipts is append-only (DELETE rejected)');
+      END
+    SQL
   end
 end

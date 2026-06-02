@@ -54,6 +54,10 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        adapter: [ sqlite3, postgresql ]
 
     services:
       postgres:
@@ -87,6 +91,7 @@ jobs:
       - name: Run tests
         env:
           RAILS_ENV: test
+          RAILTRACKS_DB_ADAPTER: ${{ matrix.adapter }}
           RAILTRACKS_DB_HOST: localhost
           RAILTRACKS_DB_PORT: 5432
           RAILTRACKS_DB_USER: postgres
