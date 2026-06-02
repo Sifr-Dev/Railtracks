@@ -3,14 +3,16 @@
 require "test_helper"
 
 module Railtracks
-  # These tests exercise the PostgreSQL boundary directly. Active Record model
+  # These tests exercise the database boundary directly. Active Record model
   # guards are covered in ReceiptStoreTest; here every assertion goes through
-  # raw SQL so a schema.rb-only database that lost the constraints or triggers
-  # would fail.
+  # raw SQL so a schema load that lost the constraints or triggers would fail.
+  # The inspection queries and probe literals are adapter-specific; the
+  # guarantees are not.
   class ErasureReceiptIntegrityTest < ActiveSupport::TestCase
     setup do
       @connection = ActiveRecord::Base.connection
       @table = @connection.quote_table_name("erasure_receipts")
+      @timestamp = "2025-01-06 12:00:00.000000"
       @receipt = ReceiptStore.new(secret: "test-secret").record(
         subject_token: SubjectToken.derive(secret: "test-secret", subject_ref: "subject-1"),
         model: "User",
@@ -20,8 +22,8 @@ module Railtracks
       )
     end
 
-    # A rejected statement aborts the surrounding PostgreSQL transaction. Put
-    # each destructive probe in a savepoint so its rollback preserves the fixture
+    # A rejected statement aborts the surrounding transaction. Put each
+    # destructive probe in a savepoint so its rollback preserves the fixture
     # and leaves the test transaction usable for the assertions that follow.
     def expect_rejected_sql(exception = ActiveRecord::StatementInvalid)
       @connection.execute("SAVEPOINT railtracks_receipt_probe")
@@ -33,19 +35,60 @@ module Railtracks
       @connection.execute("RELEASE SAVEPOINT railtracks_receipt_probe")
     end
 
+    def trigger_names
+      if postgresql_adapter?
+        @connection.select_values(<<~SQL)
+          SELECT tgname FROM pg_trigger
+          WHERE tgrelid = 'erasure_receipts'::regclass AND NOT tgisinternal
+          ORDER BY tgname
+        SQL
+      else
+        @connection.select_values(<<~SQL)
+          SELECT name FROM sqlite_master
+          WHERE type = 'trigger' AND tbl_name = 'erasure_receipts'
+          ORDER BY name
+        SQL
+      end
+    end
+
+    def unique_index_names
+      if postgresql_adapter?
+        @connection.select_values(<<~SQL)
+          SELECT indexname FROM pg_indexes
+          WHERE tablename = 'erasure_receipts' AND indexdef LIKE '%UNIQUE%'
+          ORDER BY indexname
+        SQL
+      else
+        @connection.select_values(<<~SQL)
+          SELECT name FROM sqlite_master
+          WHERE type = 'index' AND tbl_name = 'erasure_receipts' AND sql LIKE '%UNIQUE%'
+          ORDER BY name
+        SQL
+      end
+    end
+
+    def insert_raw_receipt(subject_token:, model: "User", schema_fingerprint: "d" * 64,
+      idempotency_key:, actions: "[]")
+      @connection.execute(<<~SQL)
+        INSERT INTO #{@table}
+          (subject_token, model, schema_fingerprint, idempotency_key, actions, completed_at, fingerprint, signature, created_at, updated_at)
+        VALUES
+          ('#{subject_token}', '#{model}', '#{schema_fingerprint}', '#{idempotency_key}',
+           #{json_array_literal(actions)}, '#{@timestamp}', '#{"e" * 64}', '#{"f" * 64}',
+           '#{@timestamp}', '#{@timestamp}')
+      SQL
+    end
+
     test "the schema and triggers exist in the database" do
-      triggers = @connection.select_values(<<~SQL)
-        SELECT tgname FROM pg_trigger
-        WHERE tgrelid = 'erasure_receipts'::regclass AND NOT tgisinternal
-        ORDER BY tgname
-      SQL
-      indexes = @connection.select_values(<<~SQL)
-        SELECT indexname FROM pg_indexes WHERE tablename = 'erasure_receipts' AND indexdef LIKE '%UNIQUE%'
-        ORDER BY indexname
-      SQL
+      triggers = trigger_names
+      indexes = unique_index_names
 
       assert_includes triggers, "erasure_receipts_row_append_only"
-      assert_includes triggers, "erasure_receipts_truncate_guard"
+      if postgresql_adapter?
+        assert_includes triggers, "erasure_receipts_truncate_guard"
+      else
+        assert_includes triggers, "erasure_receipts_delete_guard"
+      end
       assert_includes indexes, "index_erasure_receipts_on_plan_key"
       assert_includes indexes, "index_erasure_receipts_on_idempotency_key"
     end
@@ -57,20 +100,21 @@ module Railtracks
       assert_equal "User", @receipt.reload.model
     end
 
-    test "truncating a table that holds evidence is rejected" do
-      expect_rejected_sql { @connection.execute("TRUNCATE #{@table}") }
+    test "bulk removal of evidence is rejected" do
+      if postgresql_adapter?
+        expect_rejected_sql { @connection.execute("TRUNCATE #{@table}") }
+      else
+        # SQLite has no TRUNCATE statement; DELETE is the bulk path and the
+        # delete trigger is what rejects it.
+        expect_rejected_sql { @connection.execute("DELETE FROM #{@table}") }
+      end
 
       assert_equal 1, ErasureReceipt.count
     end
 
     test "check constraints reject malformed evidence even by raw SQL" do
       expect_rejected_sql do
-        @connection.execute(<<~SQL)
-          INSERT INTO #{@table}
-            (subject_token, model, schema_fingerprint, idempotency_key, actions, completed_at, fingerprint, signature, created_at, updated_at)
-          VALUES
-            ('person@example.test', 'User', '#{"d" * 64}', 'raw-insert-0001', '[]', NOW(), '#{"e" * 64}', '#{"f" * 64}', NOW(), NOW())
-        SQL
+        insert_raw_receipt(subject_token: "person@example.test", idempotency_key: "raw-insert-0001")
       end
 
       assert_equal 1, ErasureReceipt.count
@@ -78,12 +122,11 @@ module Railtracks
 
     test "the plan key is enforced by the database, not only by Ruby" do
       expect_rejected_sql(ActiveRecord::RecordNotUnique) do
-        @connection.execute(<<~SQL)
-          INSERT INTO #{@table}
-            (subject_token, model, schema_fingerprint, idempotency_key, actions, completed_at, fingerprint, signature, created_at, updated_at)
-          VALUES
-            ('#{@receipt.subject_token}', 'User', '#{@receipt.schema_fingerprint}', 'raw-insert-0002', '[]', NOW(), '#{"e" * 64}', '#{"f" * 64}', NOW(), NOW())
-        SQL
+        insert_raw_receipt(
+          subject_token: @receipt.subject_token,
+          schema_fingerprint: @receipt.schema_fingerprint,
+          idempotency_key: "raw-insert-0002"
+        )
       end
     end
 
