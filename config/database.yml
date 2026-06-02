@@ -1,98 +1,60 @@
-# PostgreSQL. Versions 9.5 and up are supported.
+# Railtracks runs on SQLite for local development, the demo and the test suite,
+# and on PostgreSQL for a deployed evidence store. Select the adapter with
+# RAILTRACKS_DB_ADAPTER=sqlite3 (default) or RAILTRACKS_DB_ADAPTER=postgresql.
 #
-# Install the pg driver:
-#   gem install pg
-# On macOS with Homebrew:
-#   gem install pg -- --with-pg-config=/opt/homebrew/bin/pg_config
-# On Windows:
-#   gem install pg
-#       Choose the win32 build.
-#       Install PostgreSQL and put its /bin directory on your path.
-#
-# Configure Using Gemfile
-# gem "pg"
-#
-default: &default
+# Both adapters enforce the receipt boundary in the database: check constraints
+# reject malformed evidence, unique indexes reject duplicate plans, and triggers
+# reject UPDATE and DELETE. SQLite has no TRUNCATE statement, so its delete
+# trigger covers bulk removal. Production always uses PostgreSQL.
+
+sqlite: &sqlite
+  adapter: sqlite3
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+  timeout: 5000
+
+postgresql: &postgresql
   adapter: postgresql
   encoding: unicode
-  # Project-local PostgreSQL is used in development and tests. Production
-  # configuration remains explicit and must not share the local instance.
+  # Project-local PostgreSQL is used when the PostgreSQL adapter is selected
+  # for development or tests. Production remains explicit and must not share
+  # the local instance.
   host: <%= ENV.fetch("RAILTRACKS_DB_HOST", File.expand_path("../.local", __dir__)) %>
   port: <%= ENV.fetch("RAILTRACKS_DB_PORT", 55432) %>
   username: <%= ENV["RAILTRACKS_DB_USER"] %>
   password: <%= ENV["RAILTRACKS_DB_PASSWORD"] %>
-  # For details on connection pooling, see Rails configuration guide
-  # https://guides.rubyonrails.org/configuring.html#database-pooling
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
 
+<% if ENV.fetch("RAILTRACKS_DB_ADAPTER", "sqlite3") == "postgresql" %>
+default: &default
+  <<: *postgresql
+<% else %>
+default: &default
+  <<: *sqlite
+<% end %>
 
 development:
   <<: *default
+<% if ENV.fetch("RAILTRACKS_DB_ADAPTER", "sqlite3") == "postgresql" %>
   database: railtracks_development
-
-  # The specified database role being used to connect to PostgreSQL.
-  # To create additional roles in PostgreSQL see `$ createuser --help`.
-  # When left blank, PostgreSQL will use the default role. This is
-  # the same name as the operating system user running Rails.
-  #username: railtracks
-
-  # The password associated with the PostgreSQL role (username).
-  #password:
-
-  # Connect on a TCP socket. Omitted by default since the client uses a
-  # domain socket that doesn't need configuration. Windows does not have
-  # domain sockets, so uncomment these lines.
-  #host: localhost
-
-  # The TCP port the server listens on. Defaults to 5432.
-  # If your server runs on a different port number, change accordingly.
-  #port: 5432
-
-  # Schema search path. The server defaults to $user,public
-  #schema_search_path: myapp,sharedapp,public
-
-  # Minimum log levels, in increasing order:
-  #   debug5, debug4, debug3, debug2, debug1,
-  #   log, notice, warning, error, fatal, and panic
-  # Defaults to warning.
-  #min_messages: notice
+<% else %>
+  database: <%= ENV.fetch("RAILTRACKS_SQLITE_DATABASE", "storage/development.sqlite3") %>
+<% end %>
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
 test:
   <<: *default
+<% if ENV.fetch("RAILTRACKS_DB_ADAPTER", "sqlite3") == "postgresql" %>
   database: railtracks_test
+<% else %>
+  database: <%= ENV.fetch("RAILTRACKS_SQLITE_TEST_DATABASE", "storage/test.sqlite3") %>
+<% end %>
 
-# As with config/credentials.yml, you never want to store sensitive information,
-# like your database password, in your source code. If your source code is
-# ever seen by anyone, they now have access to your database.
-#
-# Instead, provide the password or a full connection URL as an environment
-# variable when you boot the app. For example:
-#
-#   DATABASE_URL="postgres://myuser:mypass@localhost/somedatabase"
-#
-# If the connection URL is provided in the special DATABASE_URL environment
-# variable, Rails will automatically merge its configuration values on top of
-# the values provided in this file. Alternatively, you can specify a connection
-# URL environment variable explicitly:
-#
-#   production:
-#     url: <%= ENV["MY_APP_DATABASE_URL"] %>
-#
-# Connection URLs for non-primary databases can also be configured using
-# environment variables. The variable name is formed by concatenating the
-# connection name with `_DATABASE_URL`. For example:
-#
-#   CACHE_DATABASE_URL="postgres://cacheuser:cachepass@localhost/cachedatabase"
-#
-# Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
-# for a full overview on how database connection configuration can be specified.
-#
+# Production uses PostgreSQL and its own databases for cache, queue and cable.
 production:
   primary: &primary_production
-    <<: *default
+    <<: *postgresql
     database: railtracks_production
     username: railtracks
     password: <%= ENV["RAILTRACKS_DATABASE_PASSWORD"] %>
