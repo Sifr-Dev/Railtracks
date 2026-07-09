@@ -1,0 +1,41 @@
+# Declaration used by script/core_loop.rb. It classifies every column on User,
+# because execution refuses a partially declared target model. email is the
+# personal field this demo erases; name is deleted; identifiers and timestamps
+# are retained to keep the audit row linkable.
+declarations:
+  - model: User
+    column: email
+    category: contact
+    action: pseudonymize
+    retention: 30 days
+    justification:
+  - model: User
+    column: name
+    category: contact
+    action: delete
+    retention: 30 days
+    justification:
+  - model: User
+    column: subject_ref
+    category: identifier
+    action: pseudonymize
+    retention: 7 years
+    justification: Pseudonymous linkage to past erasure evidence
+  - model: User
+    column: id
+    category: identifier
+    action: retain
+    retention: 7 years
+    justification: Primary key required to keep the audit row linkable
+  - model: User
+    column: created_at
+    category: metadata
+    action: retain
+    retention: 7 years
+    justification: Audit timestamp
+  - model: User
+    column: updated_at
+    category: metadata
+    action: retain
+    retention: 7 years
+    justification: Audit timestamp
