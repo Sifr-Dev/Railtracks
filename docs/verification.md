@@ -102,6 +102,16 @@ Inspecting 54 files
 54 files inspected, no offenses detected
 ```
 
+Security scan:
+
+```text
+Brakeman 8.1.1
+Rails Version: 8.1.4.1
+Errors: 0
+Security Warnings: 0
+No warnings found
+```
+
 ## Core loop against a real SQLite database
 
 The script `script/core_loop.rb` loads `config/erasure.demo.yml`, builds the
@@ -132,12 +142,12 @@ User.updated_at  category=metadata  action=retain  retention=7 years
 
 Plan
 ----
-User.email => pseudonymize (due 2025-10-02T17:42:51Z)
-User.name => delete (due 2025-10-02T17:42:51Z)
-User.subject_ref => pseudonymize (due 2025-10-02T17:42:51Z)
-User.id => retain (due 2025-10-02T17:42:51Z)
-User.created_at => retain (due 2025-10-02T17:42:51Z)
-User.updated_at => retain (due 2025-10-02T17:42:51Z)
+User.email => pseudonymize (due 2025-10-08T17:42:51Z)
+User.name => delete (due 2025-10-08T17:42:51Z)
+User.subject_ref => pseudonymize (due 2025-10-08T17:42:51Z)
+User.id => retain (due 2025-10-08T17:42:51Z)
+User.created_at => retain (due 2025-10-08T17:42:51Z)
+User.updated_at => retain (due 2025-10-08T17:42:51Z)
 Plan frozen: true
 
 Subject row before erasure
