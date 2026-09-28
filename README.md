@@ -339,6 +339,7 @@ Read [`docs/limits.md`](docs/limits.md) before relying on the output.
 - [`docs/verification.md`](docs/verification.md): commands, real output and what
   is not covered.
 - [`docs/limits.md`](docs/limits.md): scope, storage and integrity limits.
+- [`docs/ar/`](docs/ar/): the same deep documents in Arabic.
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/railtracks/">Railtracks</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
 

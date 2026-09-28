@@ -1,5 +1,7 @@
 # Limits
 
+**English** | [العربية](ar/limits.md)
+
 Railtracks is a technical control, not legal advice. It produces evidence about
 what a specific Rails application executed against a specific database. It does
 not decide whether a retention period, a declaration or an erasure is lawful,
