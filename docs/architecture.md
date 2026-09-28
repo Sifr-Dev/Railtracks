@@ -1,5 +1,7 @@
 # Architecture
 
+**English** | [العربية](ar/architecture.md)
+
 Railtracks is a Rails application, not a gem or a service boundary. The
 retention workflow lives in `app/models/railtracks` and is called directly by
 trusted application code. There is no controller, route or job that erases a
