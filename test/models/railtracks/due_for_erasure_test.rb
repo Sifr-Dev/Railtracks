@@ -44,7 +44,7 @@ module Railtracks
     def insert_unverifiable(subject_ref:)
       subject_token = SubjectToken.derive(secret: SECRET, subject_ref: subject_ref)
       ActiveRecord::Base.connection.execute(<<~SQL)
-        INSERT INTO erasure_receipts
+        INSERT INTO railtracks_erasure_receipts
           (subject_token, model, schema_fingerprint, idempotency_key, actions, completed_at, fingerprint, signature, created_at, updated_at)
         VALUES
           ('#{subject_token}', 'User', '#{"a" * 64}', 'bypass-insert-0001',
@@ -152,7 +152,7 @@ module Railtracks
 
       connection.execute("SAVEPOINT tamper_probe")
       assert_raises(ActiveRecord::StatementInvalid) do
-        connection.execute("UPDATE erasure_receipts SET actions = #{json_array_literal('[]')} WHERE id = #{receipt.id}")
+        connection.execute("UPDATE railtracks_erasure_receipts SET actions = #{json_array_literal('[]')} WHERE id = #{receipt.id}")
       end
       connection.execute("ROLLBACK TO SAVEPOINT tamper_probe")
       connection.execute("RELEASE SAVEPOINT tamper_probe")

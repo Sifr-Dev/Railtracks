@@ -13,7 +13,7 @@ module Railtracks
     FORMAT = /\Arailtracks:[0-9a-f]{64}\z/
 
     def self.derive(secret:, subject_ref:)
-      raise ArgumentError, "A receipt secret is required" if secret.to_s.empty?
+      raise ArgumentError, "A receipt secret is required" if secret.to_s.strip.empty?
       return subject_ref if valid?(subject_ref)
 
       "railtracks:#{OpenSSL::HMAC.hexdigest("SHA256", secret, subject_ref.to_s)}"
