@@ -2,10 +2,12 @@
 
 **English** | [العربية](ar/architecture.md)
 
-Railtracks is a Rails application, not a gem or a service boundary. The
-retention workflow lives in `app/models/railtracks` and is called directly by
-trusted application code. There is no controller, route or job that erases a
-person or writes evidence.
+Railtracks is a gem with a Rails engine. The root Rails application in this
+repository is a dummy host that exercises the engine; a real host adds the gem,
+installs the engine migration and configures the retention track. The retention
+workflow lives in the gem under `railtracks/app/models/railtracks`. It is called
+directly by trusted application code. There is no controller, route or job that
+erases a person or writes evidence.
 
 The design has four parts:
 
@@ -35,7 +37,7 @@ Railtracks::ReceiptStore
   canonicalises the outcome, hashes it, signs it, inserts once
         │
         ▼
-erasure_receipts (append-only, database-enforced)
+railtracks_erasure_receipts (append-only, database-enforced)
 ```
 
 ## Declaration model
@@ -123,7 +125,9 @@ receipt table. The receipt never stores the original subject reference.
 
 ## Executor
 
-`Railtracks::ErasureExecution#call(subject_ref)` performs these steps in order:
+`Railtracks::ErasureExecution#call(subject_ref, model:)` — where `model:` comes
+from `Railtracks.retention.target_model` or an explicit argument — performs these
+steps in order:
 
 1. Validate that the target model is loaded and fully declared.
 2. Compute the schema fingerprint and a UTC `completed_at` before the write.
@@ -143,11 +147,13 @@ deliberate: a plan that says `updated_at` is retained must not move it, and an
 unexpected callback must not widen the write. A failure in any later action
 raises out of the transaction and rolls back the earlier writes.
 
-`Railtracks::AssociationErasureExecution` adds the one supported association
-workflow, `User has_many :notes`. It validates the models it is given, opens a
-transaction, applies the declared `Note` actions, and calls the base executor
-for the `User` inside the same transaction. It has no general association graph
-discovery.
+`Railtracks::AssociationErasureExecution`, which stays in the demo application,
+adds the one supported association workflow, `User has_many :notes`. It
+validates the models it is given, opens a transaction, applies the declared
+`Note` actions, and calls the base executor for the `User` inside the same
+transaction. It has no general association graph discovery. The gem does not
+ship an association walker; a host with a different graph writes its own small
+adapter.
 
 `Railtracks::RecordedErasureExecution` combines execution and evidence:
 
@@ -163,7 +169,7 @@ key keeps exactly one receipt.
 
 ## Evidence format
 
-The `erasure_receipts` table stores:
+The `railtracks_erasure_receipts` table stores:
 
 | Column | Meaning |
 | --- | --- |
