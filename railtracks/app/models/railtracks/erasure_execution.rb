@@ -4,22 +4,34 @@ require "openssl"
 require "time"
 
 module Railtracks
+  # Applies a declared erasure plan to one subject in a single transaction.
+  #
+  # There is no default target model. The model is either supplied when the
+  # service is built (normally from `Railtracks.retention.target_model`) or
+  # passed explicitly to `#call`. A missing target fails closed before any
+  # write.
   class ErasureExecution
     class Error < StandardError; end
     class SubjectNotFound < Error; end
     class SchemaMismatch < Error; end
     class ConfigurationError < Error; end
 
-    def initialize(registry:, model_classes:, secret:)
-      raise ConfigurationError, "An erasure receipt secret is required" if secret.to_s.empty?
+    attr_reader :model
+
+    def initialize(registry:, model_classes:, secret:, model: nil)
+      raise ConfigurationError, "An erasure receipt secret is required" if secret.to_s.strip.empty?
       @registry = registry
       @model_classes = model_classes
       @secret = secret
+      @model = normalize_model(model)
     end
 
-    # Fail closed before any write: the target model must be loaded and every
+    # Fail closed before any write: the target model must be known and every
     # column of the audited models must have a declaration.
-    def validate!(model: "User", audit_models: nil)
+    def validate!(model: @model, audit_models: nil)
+      model = normalize_model(model)
+      raise ConfigurationError, "A target model is required" if model.nil?
+
       model_class = @model_classes.find { |klass| klass.name == model }
       raise SchemaMismatch, "#{model} model is not loaded" unless model_class
       audit = SchemaAudit.new(@registry, audit_models || [ model_class ])
@@ -30,19 +42,20 @@ module Railtracks
     end
 
     # Applies the declared plan in one transaction and returns a frozen receipt.
-    def call(subject_ref, model: "User", audit_models: nil)
+    def call(subject_ref, model: @model, audit_models: nil)
       raise SubjectNotFound, "Subject reference is required" if subject_ref.blank?
+      model = normalize_model(model)
       model_class = validate!(model: model, audit_models: audit_models)
       fingerprint = schema_fingerprint
       completed_at = Time.now.utc
 
       receipt = nil
       model_class.transaction do
-        user = model_class.find_by!(subject_ref: subject_ref)
+        record = model_class.find_by!(subject_ref: subject_ref)
         receipt = {
           subject: subject_token(subject_ref),
           model: model,
-          actions: apply_plan(user, subject_ref, model),
+          actions: apply_plan(record, subject_ref, model),
           completed_at: completed_at,
           schema_fingerprint: fingerprint
         }
@@ -61,18 +74,24 @@ module Railtracks
 
     private
 
-    def apply_plan(user, subject_ref, model = "User")
+    def normalize_model(model)
+      return nil if model.nil?
+
+      model.respond_to?(:name) ? model.name : model.to_s
+    end
+
+    def apply_plan(record, subject_ref, model)
       @registry.actions_for(model).map do |declaration|
         case declaration.action
         when :delete
           # Write only the declared column. update! would move updated_at even
           # when the plan says to retain it, so the receipt would claim a retain
           # that did not happen.
-          user.update_columns(declaration.column => nil)
+          record.update_columns(declaration.column => nil)
           { column: declaration.column, action: :deleted }
         when :pseudonymize
-          value = declaration.column == "subject_ref" ? subject_token(subject_ref) : pseudonym(user, declaration.column)
-          user.update_columns(declaration.column => value)
+          value = declaration.column == "subject_ref" ? subject_token(subject_ref) : pseudonym(record, declaration.column)
+          record.update_columns(declaration.column => value)
           { column: declaration.column, action: :pseudonymized }
         when :retain
           { column: declaration.column, action: :retained }
@@ -80,8 +99,8 @@ module Railtracks
       end
     end
 
-    def pseudonym(user, column)
-      "erased-#{OpenSSL::HMAC.hexdigest("SHA256", @secret, "user:#{user.id}:#{column}")}"
+    def pseudonym(record, column)
+      "erased-#{OpenSSL::HMAC.hexdigest("SHA256", @secret, "#{record.class.name.underscore}:#{record.id}:#{column}")}"
     end
   end
 end

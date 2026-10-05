@@ -12,11 +12,12 @@ module Railtracks
   # name, the plan's schema fingerprint, the action outcomes, and two digests
   # over that content. It never stores the original subject reference. The row
   # is written once: the model refuses persisted mutations, unique indexes reject
-  # duplicates, and PostgreSQL triggers reject UPDATE and DELETE.
+  # duplicates, and the engine migration installs triggers that reject UPDATE
+  # and DELETE on both SQLite and PostgreSQL.
   #
   # This is a technical integrity control, not a legal certificate.
   class ErasureReceipt < ApplicationRecord
-    self.table_name = "erasure_receipts"
+    self.table_name = "railtracks_erasure_receipts"
 
     DOMAIN = "railtracks.erasure-receipt.v1"
     HEX64 = /\A[0-9a-f]{64}\z/
