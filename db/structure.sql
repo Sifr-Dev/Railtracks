@@ -18,7 +18,7 @@ CREATE FUNCTION public.railtracks_erasure_receipts_row_append_only() RETURNS tri
     LANGUAGE plpgsql
     AS $$
 BEGIN
-  RAISE EXCEPTION 'erasure_receipts is append-only (% rejected)', TG_OP
+  RAISE EXCEPTION 'railtracks_erasure_receipts is append-only (% rejected)', TG_OP
     USING ERRCODE = 'restrict_violation';
 END;
 $$;
@@ -32,8 +32,8 @@ CREATE FUNCTION public.railtracks_erasure_receipts_truncate_guard() RETURNS trig
     LANGUAGE plpgsql
     AS $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM erasure_receipts) THEN
-    RAISE EXCEPTION 'erasure_receipts holds evidence and cannot be truncated'
+  IF EXISTS (SELECT 1 FROM railtracks_erasure_receipts) THEN
+    RAISE EXCEPTION 'railtracks_erasure_receipts holds evidence and cannot be truncated'
       USING ERRCODE = 'restrict_violation';
   END IF;
   RETURN NULL;
@@ -55,51 +55,6 @@ CREATE TABLE public.ar_internal_metadata (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
-
-
---
--- Name: erasure_receipts; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.erasure_receipts (
-    id bigint NOT NULL,
-    subject_token character varying NOT NULL,
-    model character varying NOT NULL,
-    schema_fingerprint character varying NOT NULL,
-    idempotency_key character varying NOT NULL,
-    actions jsonb DEFAULT '[]'::jsonb NOT NULL,
-    completed_at timestamp(6) without time zone NOT NULL,
-    fingerprint character varying NOT NULL,
-    signature character varying NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT erasure_receipts_actions_array CHECK ((jsonb_typeof(actions) = 'array'::text)),
-    CONSTRAINT erasure_receipts_fingerprint_format CHECK (((fingerprint)::text ~ '^[0-9a-f]{64}$'::text)),
-    CONSTRAINT erasure_receipts_idempotency_key_format CHECK (((idempotency_key)::text ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$'::text)),
-    CONSTRAINT erasure_receipts_model_format CHECK (((model)::text ~ '^[A-Z][A-Za-z0-9_:]*$'::text)),
-    CONSTRAINT erasure_receipts_schema_fingerprint_format CHECK (((schema_fingerprint)::text ~ '^[0-9a-f]{64}$'::text)),
-    CONSTRAINT erasure_receipts_signature_format CHECK (((signature)::text ~ '^[0-9a-f]{64}$'::text)),
-    CONSTRAINT erasure_receipts_subject_token_format CHECK (((subject_token)::text ~ '^railtracks:[0-9a-f]{64}$'::text))
-);
-
-
---
--- Name: erasure_receipts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.erasure_receipts_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: erasure_receipts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.erasure_receipts_id_seq OWNED BY public.erasure_receipts.id;
 
 
 --
@@ -133,6 +88,51 @@ CREATE SEQUENCE public.notes_id_seq
 --
 
 ALTER SEQUENCE public.notes_id_seq OWNED BY public.notes.id;
+
+
+--
+-- Name: railtracks_erasure_receipts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.railtracks_erasure_receipts (
+    id bigint NOT NULL,
+    subject_token character varying NOT NULL,
+    model character varying NOT NULL,
+    schema_fingerprint character varying NOT NULL,
+    idempotency_key character varying NOT NULL,
+    actions jsonb DEFAULT '[]'::jsonb NOT NULL,
+    completed_at timestamp(6) without time zone NOT NULL,
+    fingerprint character varying NOT NULL,
+    signature character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT railtracks_erasure_receipts_actions_array CHECK ((jsonb_typeof(actions) = 'array'::text)),
+    CONSTRAINT railtracks_erasure_receipts_fingerprint_format CHECK (((fingerprint)::text ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT railtracks_erasure_receipts_idempotency_key_format CHECK (((idempotency_key)::text ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$'::text)),
+    CONSTRAINT railtracks_erasure_receipts_model_format CHECK (((model)::text ~ '^[A-Z][A-Za-z0-9_:]*$'::text)),
+    CONSTRAINT railtracks_erasure_receipts_schema_fingerprint_format CHECK (((schema_fingerprint)::text ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT railtracks_erasure_receipts_signature_format CHECK (((signature)::text ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT railtracks_erasure_receipts_subject_token_format CHECK (((subject_token)::text ~ '^railtracks:[0-9a-f]{64}$'::text))
+);
+
+
+--
+-- Name: railtracks_erasure_receipts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.railtracks_erasure_receipts_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: railtracks_erasure_receipts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.railtracks_erasure_receipts_id_seq OWNED BY public.railtracks_erasure_receipts.id;
 
 
 --
@@ -178,17 +178,17 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
--- Name: erasure_receipts id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.erasure_receipts ALTER COLUMN id SET DEFAULT nextval('public.erasure_receipts_id_seq'::regclass);
-
-
---
 -- Name: notes id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.notes ALTER COLUMN id SET DEFAULT nextval('public.notes_id_seq'::regclass);
+
+
+--
+-- Name: railtracks_erasure_receipts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.railtracks_erasure_receipts ALTER COLUMN id SET DEFAULT nextval('public.railtracks_erasure_receipts_id_seq'::regclass);
 
 
 --
@@ -207,19 +207,19 @@ ALTER TABLE ONLY public.ar_internal_metadata
 
 
 --
--- Name: erasure_receipts erasure_receipts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.erasure_receipts
-    ADD CONSTRAINT erasure_receipts_pkey PRIMARY KEY (id);
-
-
---
 -- Name: notes notes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.notes
     ADD CONSTRAINT notes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: railtracks_erasure_receipts railtracks_erasure_receipts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.railtracks_erasure_receipts
+    ADD CONSTRAINT railtracks_erasure_receipts_pkey PRIMARY KEY (id);
 
 
 --
@@ -239,24 +239,24 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: index_erasure_receipts_on_idempotency_key; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_erasure_receipts_on_idempotency_key ON public.erasure_receipts USING btree (idempotency_key);
-
-
---
--- Name: index_erasure_receipts_on_plan_key; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_erasure_receipts_on_plan_key ON public.erasure_receipts USING btree (subject_token, model, schema_fingerprint);
-
-
---
 -- Name: index_notes_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_notes_on_user_id ON public.notes USING btree (user_id);
+
+
+--
+-- Name: index_railtracks_erasure_receipts_on_idempotency_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_railtracks_erasure_receipts_on_idempotency_key ON public.railtracks_erasure_receipts USING btree (idempotency_key);
+
+
+--
+-- Name: index_railtracks_erasure_receipts_on_plan_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_railtracks_erasure_receipts_on_plan_key ON public.railtracks_erasure_receipts USING btree (subject_token, model, schema_fingerprint);
 
 
 --
@@ -267,17 +267,17 @@ CREATE UNIQUE INDEX index_users_on_subject_ref ON public.users USING btree (subj
 
 
 --
--- Name: erasure_receipts erasure_receipts_row_append_only; Type: TRIGGER; Schema: public; Owner: -
+-- Name: railtracks_erasure_receipts railtracks_erasure_receipts_row_append_only; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER erasure_receipts_row_append_only BEFORE DELETE OR UPDATE ON public.erasure_receipts FOR EACH ROW EXECUTE FUNCTION public.railtracks_erasure_receipts_row_append_only();
+CREATE TRIGGER railtracks_erasure_receipts_row_append_only BEFORE DELETE OR UPDATE ON public.railtracks_erasure_receipts FOR EACH ROW EXECUTE FUNCTION public.railtracks_erasure_receipts_row_append_only();
 
 
 --
--- Name: erasure_receipts erasure_receipts_truncate_guard; Type: TRIGGER; Schema: public; Owner: -
+-- Name: railtracks_erasure_receipts railtracks_erasure_receipts_truncate_guard; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER erasure_receipts_truncate_guard BEFORE TRUNCATE ON public.erasure_receipts FOR EACH STATEMENT EXECUTE FUNCTION public.railtracks_erasure_receipts_truncate_guard();
+CREATE TRIGGER railtracks_erasure_receipts_truncate_guard BEFORE TRUNCATE ON public.railtracks_erasure_receipts FOR EACH STATEMENT EXECUTE FUNCTION public.railtracks_erasure_receipts_truncate_guard();
 
 
 --
@@ -295,7 +295,7 @@ ALTER TABLE ONLY public.notes
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
-('20261126043500'),
+('20261204000000'),
 ('20261126001726'),
 ('20261125124840'),
 ('20261125124839');

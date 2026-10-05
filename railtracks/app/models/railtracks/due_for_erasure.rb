@@ -57,7 +57,7 @@ module Railtracks
     end
 
     def initialize(registry:, secret:, now: Time.now.utc)
-      raise ConfigurationError, "A receipt secret is required" if secret.to_s.empty?
+      raise ConfigurationError, "A receipt secret is required" if secret.to_s.strip.empty?
 
       @registry = registry
       @secret = secret

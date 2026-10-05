@@ -24,12 +24,15 @@ module Railtracks
     class InvalidReceipt < Error; end
     class PlanConflict < Error; end
 
-    PLAN_KEY_INDEX = "index_erasure_receipts_on_plan_key"
-    IDEMPOTENCY_INDEX = "index_erasure_receipts_on_idempotency_key"
+    # These names are part of the engine migration. Keep them in sync when the
+    # table or index names change.
+    TABLE_NAME = "railtracks_erasure_receipts"
+    PLAN_KEY_INDEX = "index_railtracks_erasure_receipts_on_plan_key"
+    IDEMPOTENCY_INDEX = "index_railtracks_erasure_receipts_on_idempotency_key"
     ACTIONS = %w[deleted pseudonymized retained].freeze
 
     def initialize(secret:)
-      raise ConfigurationError, "A receipt secret is required" if secret.to_s.empty?
+      raise ConfigurationError, "A receipt secret is required" if secret.to_s.strip.empty?
       @secret = secret
     end
 
@@ -115,7 +118,7 @@ module Railtracks
 
     def validate_payload!(payload, idempotency_key)
       unless SubjectToken.valid?(payload["subject_token"])
-        raise InvalidReceipt, "Subject token must be an railtracks HMAC token"
+        raise InvalidReceipt, "Subject token must be a Railtracks HMAC token"
       end
       unless payload["model"].match?(ErasureReceipt::MODEL_NAME)
         raise InvalidReceipt, "Model name is not a loaded model name"

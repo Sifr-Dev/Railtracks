@@ -11,7 +11,7 @@ module Railtracks
   class ErasureReceiptIntegrityTest < ActiveSupport::TestCase
     setup do
       @connection = ActiveRecord::Base.connection
-      @table = @connection.quote_table_name("erasure_receipts")
+      @table = @connection.quote_table_name("railtracks_erasure_receipts")
       @timestamp = "2025-01-06 12:00:00.000000"
       @receipt = ReceiptStore.new(secret: "test-secret").record(
         subject_token: SubjectToken.derive(secret: "test-secret", subject_ref: "subject-1"),
@@ -39,13 +39,13 @@ module Railtracks
       if postgresql_adapter?
         @connection.select_values(<<~SQL)
           SELECT tgname FROM pg_trigger
-          WHERE tgrelid = 'erasure_receipts'::regclass AND NOT tgisinternal
+          WHERE tgrelid = 'railtracks_erasure_receipts'::regclass AND NOT tgisinternal
           ORDER BY tgname
         SQL
       else
         @connection.select_values(<<~SQL)
           SELECT name FROM sqlite_master
-          WHERE type = 'trigger' AND tbl_name = 'erasure_receipts'
+          WHERE type = 'trigger' AND tbl_name = 'railtracks_erasure_receipts'
           ORDER BY name
         SQL
       end
@@ -55,13 +55,13 @@ module Railtracks
       if postgresql_adapter?
         @connection.select_values(<<~SQL)
           SELECT indexname FROM pg_indexes
-          WHERE tablename = 'erasure_receipts' AND indexdef LIKE '%UNIQUE%'
+          WHERE tablename = 'railtracks_erasure_receipts' AND indexdef LIKE '%UNIQUE%'
           ORDER BY indexname
         SQL
       else
         @connection.select_values(<<~SQL)
           SELECT name FROM sqlite_master
-          WHERE type = 'index' AND tbl_name = 'erasure_receipts' AND sql LIKE '%UNIQUE%'
+          WHERE type = 'index' AND tbl_name = 'railtracks_erasure_receipts' AND sql LIKE '%UNIQUE%'
           ORDER BY name
         SQL
       end
@@ -83,14 +83,14 @@ module Railtracks
       triggers = trigger_names
       indexes = unique_index_names
 
-      assert_includes triggers, "erasure_receipts_row_append_only"
+      assert_includes triggers, "railtracks_erasure_receipts_row_append_only"
       if postgresql_adapter?
-        assert_includes triggers, "erasure_receipts_truncate_guard"
+        assert_includes triggers, "railtracks_erasure_receipts_truncate_guard"
       else
-        assert_includes triggers, "erasure_receipts_delete_guard"
+        assert_includes triggers, "railtracks_erasure_receipts_delete_guard"
       end
-      assert_includes indexes, "index_erasure_receipts_on_plan_key"
-      assert_includes indexes, "index_erasure_receipts_on_idempotency_key"
+      assert_includes indexes, "index_railtracks_erasure_receipts_on_plan_key"
+      assert_includes indexes, "index_railtracks_erasure_receipts_on_idempotency_key"
     end
 
     test "direct SQL update and delete are rejected" do
