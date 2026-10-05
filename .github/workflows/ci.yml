@@ -21,10 +21,10 @@ jobs:
 
       - name: Scan for common Rails security vulnerabilities using static analysis
         run: bin/brakeman --no-pager
-      
+
       - name: Scan for known security vulnerabilities in gems used
         run: bin/bundler-audit
-      
+
   lint:
     runs-on: ubuntu-latest
     env:
@@ -57,7 +57,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        adapter: [ sqlite3, postgresql ]
+        ruby: [ "3.2", "3.3", "3.4" ]
+        rails:
+          - version: "7.2"
+            gemfile: gemfiles/rails_7_2.gemfile
+          - version: "8.0"
+            gemfile: gemfiles/rails_8_0.gemfile
+          - version: "8.1"
+            gemfile: gemfiles/rails_8_1.gemfile
+        adapter: [ sqlite3 ]
+        include:
+          # The existing workflow already provides PostgreSQL. Keep one
+          # PostgreSQL leg to prove the engine migration triggers work there,
+          # while every Ruby/Rails combination must pass on SQLite.
+          - ruby: "3.4"
+            rails:
+              version: "8.1"
+              gemfile: gemfiles/rails_8_1.gemfile
+            adapter: postgresql
 
     services:
       postgres:
@@ -69,11 +86,10 @@ jobs:
           - 5432:5432
         options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
 
-      # redis:
-      #   image: valkey/valkey:8
-      #   ports:
-      #     - 6379:6379
-      #   options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      BUNDLE_GEMFILE: ${{ matrix.rails.gemfile }}
+      RAILS_ENV: test
+      RAILTRACKS_DB_ADAPTER: ${{ matrix.adapter }}
 
     steps:
       - name: Install packages
@@ -85,19 +101,15 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "4.0.10"
+          ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
 
       - name: Run tests
         env:
-          RAILS_ENV: test
-          RAILTRACKS_DB_ADAPTER: ${{ matrix.adapter }}
           RAILTRACKS_DB_HOST: localhost
           RAILTRACKS_DB_PORT: 5432
           RAILTRACKS_DB_USER: postgres
           RAILTRACKS_DB_PASSWORD: postgres
-          # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
   system-test:
@@ -112,12 +124,6 @@ jobs:
         ports:
           - 5432:5432
         options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
-
-      # redis:
-      #   image: valkey/valkey:8
-      #   ports:
-      #     - 6379:6379
-      #   options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
 
     steps:
       - name: Install packages
@@ -139,8 +145,6 @@ jobs:
           RAILTRACKS_DB_PORT: 5432
           RAILTRACKS_DB_USER: postgres
           RAILTRACKS_DB_PASSWORD: postgres
-          # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test:system
 
       - name: Keep screenshots from failed system tests
