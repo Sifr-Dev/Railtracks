@@ -64,3 +64,6 @@ end
 # Ruby 3.2 is still in the supported matrix. rbs 4.2 requires Ruby 3.3,
 # so pin the last release that supports 3.2 until the matrix drops it.
 gem "rbs", "< 4.2"
+
+# parallel 2.3 requires Ruby 3.3; Ruby 3.2 is still in the matrix.
+gem "parallel", "< 2.3"
