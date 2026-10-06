@@ -5,3 +5,7 @@ gem "rails", "~> 8.0.0"
 gem "railtracks", path: "../railtracks"
 
 eval_gemfile "common.gemfile"
+
+# Rails 8.0 still passes quirks_mode to JSON.generate; json 3.x removed it.
+# Rails 8.1 is compatible with json 3.x, so this pin is scoped to 8.0.
+gem "json", "< 3"
