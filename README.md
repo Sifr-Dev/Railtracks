@@ -13,6 +13,12 @@
 Retention planning and verifiable erasure evidence for Rails. This is a
 technical control, not legal advice.
 
+The framework is a Rails engine gem. Its only runtime dependencies are
+`activerecord` and `railties`. The Rails application in this repository is a
+minimal dummy host: it exists solely to prove the framework's claims against a
+real Active Record model on SQLite and PostgreSQL. It has no web UI, no asset
+pipeline, no background jobs, no mail and no system tests.
+
 You declare which model columns hold personal data, what must happen to each
 one, and why anything is retained. Railtracks validates that declaration against
 the real model columns, builds a frozen erasure plan for one subject, applies it
@@ -48,6 +54,22 @@ declarations fail closed before a write.
   whenever evidence was skipped or truncated.
 - **Has no erasure web route.** The workflow is an internal service API for
   trusted application code.
+
+## The dummy host
+
+The repository root is a Rails application only because a Rails engine needs a
+host to prove itself. It contains two demo models (`User`, `Note`), the
+retention declaration, and the tests. Everything a generated Rails app carries
+that the framework does not need has been removed: web controllers, views,
+assets, Puma, propshaft, Active Storage, Action Mailer, Active Job, Action
+Cable, system tests and their dependencies.
+
+The gem itself declares only:
+
+```
+activerecord >= 7.2
+railties     >= 7.2
+```
 
 ## Requirements
 
