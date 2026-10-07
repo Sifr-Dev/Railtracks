@@ -17,3 +17,6 @@ gem "parallel", "< 2"
 
 # Ruby 3.2 is still in the matrix; rbs 4.2 requires Ruby 3.3.
 gem "rbs", "< 4.2"
+
+# prism 2.x requires Ruby 3.3; Ruby 3.2 is still in the matrix.
+gem "prism", "< 2"
