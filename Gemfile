@@ -1,14 +1,15 @@
+# frozen_string_literal: true
+
 source "https://rubygems.org"
 
-# Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
-gem "rails", "~> 8.1.4.1"
-
-# The framework under development. The root application is its dummy host.
+# The root Gemfile is the dummy host. The published gem stays minimal; these
+# are the only runtime pieces the host needs to prove the framework's claims.
+gem "railties", "~> 8.1.3.1"
+gem "activerecord", "~> 8.1.3.1"
 gem "railtracks", path: "railtracks"
 
 eval_gemfile "gemfiles/common.gemfile"
 
 # date-pinned versions (as-of resolution)
-gem "date", "3.5.1"
 gem "io-console", "0.9.4"
 gem "parser", "3.3.12.0"
