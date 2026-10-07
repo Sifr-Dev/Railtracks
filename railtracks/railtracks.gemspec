@@ -36,6 +36,6 @@ Gem::Specification.new do |spec|
     "rubygems_mfa_required" => "true"
   }
 
-  spec.add_dependency "activerecord", "~> 8.1.4.1"
-  spec.add_dependency "railties", "~> 8.1.4.1"
+  spec.add_dependency "activerecord", "~> 8.1.3.1"
+  spec.add_dependency "railties", "~> 8.1.3.1"
 end
