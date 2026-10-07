@@ -66,4 +66,4 @@ end
 gem "rbs", "< 4.2"
 
 # parallel 2.3 requires Ruby 3.3; Ruby 3.2 is still in the matrix.
-gem "parallel", "< 2.2"
+gem "parallel", "< 2"
