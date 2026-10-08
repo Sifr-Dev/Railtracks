@@ -17,8 +17,8 @@
 require "json"
 require "securerandom"
 
-secret = ENV.fetch("RAILTRACKS_SECRET", "railtracks-local-demo-secret")
-registry = Railtracks::Registry.from_yaml(Rails.root.join("config/erasure.demo.yml"))
+secret = Railtracks.retention.receipt_secret
+registry = Railtracks.retention.registry
 subject_ref = "demo-#{SecureRandom.hex(8)}"
 original_email = "person-#{SecureRandom.hex(4)}@example.test"
 original_name = "Example Person"
@@ -47,13 +47,7 @@ print_section("Subject row before erasure")
 before = user.attributes.slice("id", "email", "name", "created_at", "updated_at", "subject_ref")
 puts JSON.pretty_generate(before)
 
-execution = Railtracks::ErasureExecution.new(
-  registry: registry,
-  model_classes: [ User ],
-  secret: secret
-)
-store = Railtracks::ReceiptStore.new(secret: secret)
-receipt = Railtracks::RecordedErasureExecution.new(execution: execution, store: store).call(
+receipt = Railtracks.retention.recorded_execution.call(
   subject_ref,
   idempotency_key: "demo-#{SecureRandom.hex(8)}"
 )

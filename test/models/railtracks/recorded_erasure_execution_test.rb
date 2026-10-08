@@ -15,7 +15,8 @@ module Railtracks
       execution.define_singleton_method(:call) { |_ref, model:| receipt }
       recorded = RecordedErasureExecution.new(
         execution: execution,
-        store: ReceiptStore.new(secret: "test-secret")
+        store: ReceiptStore.new(secret: "test-secret"),
+        model: "User"
       ).call("person@example.test", idempotency_key: "request-key-0001")
 
       assert_equal "request-key-0001", recorded.idempotency_key
