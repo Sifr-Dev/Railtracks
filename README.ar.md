@@ -261,7 +261,7 @@ report.entries.each { |entry| puts "#{entry.subject_token} due #{entry.due_at}" 
 
 ## سجل الدليل
 
-يخزّن جدول `erasure_receipts` الحقول `subject_token` و`model`
+يخزّن جدول `railtracks_erasure_receipts` الحقول `subject_token` و`model`
 و`schema_fingerprint` و`idempotency_key` و`actions` و`completed_at`
 و`fingerprint` و`signature`. الحمولة القانونية هي:
 
