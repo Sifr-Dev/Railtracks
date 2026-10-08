@@ -1,0 +1,22 @@
+# frozen_string_literal: true
+
+# Shared dependencies for the dummy host and the CI matrix. Rails version
+# pins and the railtracks path gem live in each entry point, not here.
+
+gem "sqlite3", ">= 2.1"
+gem "pg", "~> 1.1"
+
+group :development, :test do
+  gem "bundler-audit", require: false
+  gem "brakeman", "8.1.0"
+  gem "rubocop-rails-omakase", require: false
+end
+
+# Ruby 3.2 is still in the matrix; parallel 2.x requires Ruby 3.3.
+gem "parallel", "< 2"
+
+# Ruby 3.2 is still in the matrix; rbs 4.2 requires Ruby 3.3.
+gem "rbs", "< 4.2"
+
+# prism 2.x requires Ruby 3.3; Ruby 3.2 is still in the matrix.
+gem "prism", "< 2"
