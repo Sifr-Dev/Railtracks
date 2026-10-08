@@ -1,9 +1,15 @@
 # frozen_string_literal: true
 
 module Railtracks
+  # Demonstration-only workflow: erase a User together with its Notes.
+  #
+  # This class deliberately stays in the demonstration application because it
+  # knows the concrete `User has_many :notes` shape. The gem ships the generic
+  # executor; a host that needs association erasure can write the same kind of
+  # adapter around its own associations.
   class AssociationErasureExecution
     def initialize(registry:, model_classes:, secret:)
-      @base = ErasureExecution.new(registry: registry, model_classes: model_classes, secret: secret)
+      @base = ErasureExecution.new(registry: registry, model_classes: model_classes, secret: secret, model: "User")
       @registry = registry
       @model_classes = model_classes
       @secret = secret
@@ -24,7 +30,7 @@ module Railtracks
             apply_note_actions(note)
           end
         end
-        @base.call(subject_ref, audit_models: [ model_class ])
+        @base.call(subject_ref, model: model_class, audit_models: [ model_class ])
       end
     end
 
