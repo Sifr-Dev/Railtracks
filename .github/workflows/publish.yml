@@ -25,5 +25,7 @@ jobs:
           bundler-cache: true
       - uses: rubygems/release-gem@v1
         with:
+          # The gemspec is in the railtracks/ subdirectory.
+          working-directory: railtracks
           # Immutable account id from the pending publisher configuration.
           owner: "257383"
