@@ -142,12 +142,12 @@ User.updated_at  category=metadata  action=retain  retention=7 years
 
 Plan
 ----
-User.email => pseudonymize (due 2025-11-03T17:42:51Z)
-User.name => delete (due 2025-11-03T17:42:51Z)
-User.subject_ref => pseudonymize (due 2025-11-03T17:42:51Z)
-User.id => retain (due 2025-11-03T17:42:51Z)
-User.created_at => retain (due 2025-11-03T17:42:51Z)
-User.updated_at => retain (due 2025-11-03T17:42:51Z)
+User.email => pseudonymize (due 2026-07-31T17:42:51Z)
+User.name => delete (due 2026-07-31T17:42:51Z)
+User.subject_ref => pseudonymize (due 2026-07-31T17:42:51Z)
+User.id => retain (due 2026-07-31T17:42:51Z)
+User.created_at => retain (due 2026-07-31T17:42:51Z)
+User.updated_at => retain (due 2026-07-31T17:42:51Z)
 Plan frozen: true
 
 Subject row before erasure
@@ -261,3 +261,4 @@ Core loop verified.
 - **لا قياس أداء ولا قياس تحجيم.** تستخدم المجموعة بيانات اختبار صغيرة.
 
 </div>
+
