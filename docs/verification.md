@@ -168,12 +168,12 @@ User.updated_at  category=metadata  action=retain  retention=7 years
 
 Plan
 ----
-User.email => pseudonymize (due 2025-11-17T18:18:43Z)
-User.name => delete (due 2025-11-17T18:18:43Z)
-User.subject_ref => pseudonymize (due 2025-11-17T18:18:43Z)
-User.id => retain (due 2025-11-17T18:18:43Z)
-User.created_at => retain (due 2025-11-17T18:18:43Z)
-User.updated_at => retain (due 2025-11-17T18:18:43Z)
+User.email => pseudonymize (due 2026-07-31T18:18:43Z)
+User.name => delete (due 2026-07-31T18:18:43Z)
+User.subject_ref => pseudonymize (due 2026-07-31T18:18:43Z)
+User.id => retain (due 2026-07-31T18:18:43Z)
+User.created_at => retain (due 2026-07-31T18:18:43Z)
+User.updated_at => retain (due 2026-07-31T18:18:43Z)
 Plan frozen: true
 
 Subject row before erasure
@@ -290,3 +290,4 @@ the time before hashing so the two never diverge.
 - **CI matrix not executed in this local run.** Rails 7.2 and 8.1 passed
   locally; Rails 8.0 on Ruby 4.0 hit the ActiveRecord 8.0 `json` limitation
   described above. The GitHub Actions matrix covers Ruby 3.2–3.4.
+
