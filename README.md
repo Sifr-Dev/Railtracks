@@ -7,9 +7,6 @@
 [![PostgreSQL](https://img.shields.io/badge/POSTGRESQL-18-4169e1?style=for-the-badge&logo=postgresql&logoColor=white&labelColor=1b1f27)](https://www.postgresql.org/)
 [![CI](https://github.com/Sifr-Dev/Railtracks/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Railtracks/actions/workflows/ci.yml)
 
-> The repository is `Sifr-Dev/Railtracks`. Ruby namespaces (`Ashfall::*`) and
-> database names are unchanged.
-
 ## What it is
 
 Railtracks is a Rails application for declaring which model fields contain
@@ -23,43 +20,43 @@ malformed declarations fail closed.
 
 - **Validated, immutable erasure plans.** Delete, pseudonymize and retain are
   explicit actions; retained data requires a justification.
-  Proof: `app/models/ashfall/registry.rb`,
-  `test/models/ashfall/registry_test.rb` (`builds an immutable action plan for a
+  Proof: `app/models/railtracks/registry.rb`,
+  `test/models/railtracks/registry_test.rb` (`builds an immutable action plan for a
   subject`, `requires an explicit justification for retained data`).
 - **Schema coverage audit** comparing declared fields with actual model columns
   and reporting unknown declarations and undeclared columns.
-  Proof: `app/models/ashfall/schema_audit.rb`,
-  `test/models/ashfall/schema_audit_test.rb`.
+  Proof: `app/models/railtracks/schema_audit.rb`,
+  `test/models/railtracks/schema_audit_test.rb`.
 - **Transactional erasure execution** that requires full target-model coverage,
   applies actions in one PostgreSQL transaction, and returns a receipt with an
   HMAC subject token, action outcomes, UTC timestamp and schema fingerprint.
-  Proof: `app/models/ashfall/erasure_execution.rb`,
-  `test/models/ashfall/erasure_execution_test.rb` (including rollback on a
+  Proof: `app/models/railtracks/erasure_execution.rb`,
+  `test/models/railtracks/erasure_execution_test.rb` (including rollback on a
   later write failure).
 - **Bounded association erasure** for the explicitly declared
   `User has_many :notes` relationship, with both schemas required before any
-  write. Proof: `app/models/ashfall/association_erasure_execution.rb`,
-  `test/models/ashfall/association_erasure_execution_test.rb`.
+  write. Proof: `app/models/railtracks/association_erasure_execution.rb`,
+  `test/models/railtracks/association_erasure_execution_test.rb`.
 - **Append-only receipt storage with database-enforced immutability.** Triggers
   reject updates, deletes and truncation; unique idempotency keys converge
   duplicate requests on the first evidence row.
-  Proof: `app/models/ashfall/receipt_store.rb`,
-  `test/models/ashfall/erasure_receipt_integrity_test.rb`,
-  `test/models/ashfall/receipt_store_test.rb`.
+  Proof: `app/models/railtracks/receipt_store.rb`,
+  `test/models/railtracks/erasure_receipt_integrity_test.rb`,
+  `test/models/railtracks/receipt_store_test.rb`.
 - **Retention due dates from the longest declared period**, with exact boundary
   behaviour and a bounded query limit.
-  Proof: `app/models/ashfall/retention_period.rb`,
-  `app/models/ashfall/due_for_erasure.rb`,
-  `test/models/ashfall/due_for_erasure_test.rb`.
+  Proof: `app/models/railtracks/retention_period.rb`,
+  `app/models/railtracks/due_for_erasure.rb`,
+  `test/models/railtracks/due_for_erasure_test.rb`.
 - **Fail-closed due reports** with three explicit buckets: due entries,
   undatable receipts whose model is no longer declared, and unverifiable
   receipts that fail their own HMAC/fingerprint check. `Report#complete?` is
   false whenever evidence was skipped or truncated.
-  Proof: `app/models/ashfall/due_for_erasure.rb`,
-  `test/models/ashfall/due_for_erasure_test.rb`.
+  Proof: `app/models/railtracks/due_for_erasure.rb`,
+  `test/models/railtracks/due_for_erasure_test.rb`.
 - **No route that erases, reads or deletes receipts.** The workflow is a
   trusted service-level API. Proof:
-  `test/models/ashfall/erasure_receipt_integrity_test.rb`
+  `test/models/railtracks/erasure_receipt_integrity_test.rb`
   (`there is no route that erases, reads, or deletes receipts`),
   `config/routes.rb`.
 
@@ -78,9 +75,9 @@ mise exec -- bundle install
 mkdir -p .local
 initdb -D "$PWD/.local/pgdata" --encoding=UTF8 --locale=C.UTF-8 --auth=trust
 pg_ctl -D "$PWD/.local/pgdata" -o "-p 55432 -k $PWD/.local" -l "$PWD/.local/pg.log" start
-createdb -h "$PWD/.local" -p 55432 ashfall_development
-createdb -h "$PWD/.local" -p 55432 ashfall_test
-createdb -h "$PWD/.local" -p 55432 ashfall_queue
+createdb -h "$PWD/.local" -p 55432 railtracks_development
+createdb -h "$PWD/.local" -p 55432 railtracks_test
+createdb -h "$PWD/.local" -p 55432 railtracks_queue
 mise exec -- bin/rails db:prepare
 ```
 
@@ -93,9 +90,23 @@ pg_ctl -D "$PWD/.local/pgdata" stop
 `config/master.key` and `.local/` are not committed. The local cluster uses
 trust authentication on a private Unix socket only.
 
+### Upgrading from an earlier identity
+
+This project was renamed to Railtracks with no compatibility aliases. The Ruby
+namespace, receipt domain, subject-token prefix, PostgreSQL guard function names
+and database names all changed, so an existing database cannot be reused as-is.
+Recreate the databases under the new names
+(`railtracks_development`, `railtracks_test`, `railtracks_queue`) and rerun
+`bin/rails db:prepare`.
+
+Receipts written with the old subject-token prefix are rejected by the new
+format check. Export any rows you must preserve before recreating the database;
+an in-place rename migration is deliberately not provided because the prefix is
+part of the signed evidence and cannot be rewritten without re-signing it.
+
 ## Verification
 
-Executed on 2026-11-28 on Linux x86-64 with Ruby 4.0.10, Rails 8.1.4.1 and
+Executed on 2026-11-29 on Linux x86-64 with Ruby 4.0.10, Rails 8.1.4.1 and
 PostgreSQL 18.7:
 
 ```sh
@@ -119,7 +130,7 @@ Observed:
 ## Architecture
 
 ```text
-app/models/ashfall
+app/models/railtracks
   registry.rb                     declaration validation and plan construction
   retention_period.rb             bounded duration parsing and due dates
   schema_audit.rb                 declared-vs-actual column coverage
@@ -132,7 +143,7 @@ app/models/ashfall
   recorded_erasure_execution.rb   execution + receipt in one call
   due_for_erasure.rb              fail-closed retention report
 config/erasure.example.yml        declaration format example
-test/models/ashfall               model and database-integrity suites
+test/models/railtracks            model and database-integrity suites
 ```
 
 ## Benchmarks
