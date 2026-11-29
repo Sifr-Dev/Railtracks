@@ -87,10 +87,10 @@ jobs:
       - name: Run tests
         env:
           RAILS_ENV: test
-          ASHFALL_DB_HOST: localhost
-          ASHFALL_DB_PORT: 5432
-          ASHFALL_DB_USER: postgres
-          ASHFALL_DB_PASSWORD: postgres
+          RAILTRACKS_DB_HOST: localhost
+          RAILTRACKS_DB_PORT: 5432
+          RAILTRACKS_DB_USER: postgres
+          RAILTRACKS_DB_PASSWORD: postgres
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
@@ -130,10 +130,10 @@ jobs:
       - name: Run System Tests
         env:
           RAILS_ENV: test
-          ASHFALL_DB_HOST: localhost
-          ASHFALL_DB_PORT: 5432
-          ASHFALL_DB_USER: postgres
-          ASHFALL_DB_PASSWORD: postgres
+          RAILTRACKS_DB_HOST: localhost
+          RAILTRACKS_DB_PORT: 5432
+          RAILTRACKS_DB_USER: postgres
+          RAILTRACKS_DB_PASSWORD: postgres
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test:system

@@ -34,7 +34,7 @@ class CreateErasureReceipts < ActiveRecord::Migration[8.1]
     add_index :erasure_receipts, :idempotency_key, unique: true
 
     add_check_constraint :erasure_receipts,
-      "subject_token ~ '^ashfall:[0-9a-f]{64}$'",
+      "subject_token ~ '^railtracks:[0-9a-f]{64}$'",
       name: "erasure_receipts_subject_token_format"
     add_check_constraint :erasure_receipts,
       "model ~ '^[A-Z][A-Za-z0-9_:]*$'",
@@ -56,7 +56,7 @@ class CreateErasureReceipts < ActiveRecord::Migration[8.1]
       name: "erasure_receipts_actions_array"
 
     execute <<~SQL
-      CREATE FUNCTION ashfall_erasure_receipts_row_append_only()
+      CREATE FUNCTION railtracks_erasure_receipts_row_append_only()
       RETURNS trigger
       LANGUAGE plpgsql
       AS $$
@@ -68,9 +68,9 @@ class CreateErasureReceipts < ActiveRecord::Migration[8.1]
 
       CREATE TRIGGER erasure_receipts_row_append_only
         BEFORE UPDATE OR DELETE ON erasure_receipts
-        FOR EACH ROW EXECUTE FUNCTION ashfall_erasure_receipts_row_append_only();
+        FOR EACH ROW EXECUTE FUNCTION railtracks_erasure_receipts_row_append_only();
 
-      CREATE FUNCTION ashfall_erasure_receipts_truncate_guard()
+      CREATE FUNCTION railtracks_erasure_receipts_truncate_guard()
       RETURNS trigger
       LANGUAGE plpgsql
       AS $$
@@ -85,7 +85,7 @@ class CreateErasureReceipts < ActiveRecord::Migration[8.1]
 
       CREATE TRIGGER erasure_receipts_truncate_guard
         BEFORE TRUNCATE ON erasure_receipts
-        FOR EACH STATEMENT EXECUTE FUNCTION ashfall_erasure_receipts_truncate_guard();
+        FOR EACH STATEMENT EXECUTE FUNCTION railtracks_erasure_receipts_truncate_guard();
     SQL
   end
 
@@ -93,8 +93,8 @@ class CreateErasureReceipts < ActiveRecord::Migration[8.1]
     execute <<~SQL
       DROP TRIGGER IF EXISTS erasure_receipts_truncate_guard ON erasure_receipts;
       DROP TRIGGER IF EXISTS erasure_receipts_row_append_only ON erasure_receipts;
-      DROP FUNCTION IF EXISTS ashfall_erasure_receipts_truncate_guard();
-      DROP FUNCTION IF EXISTS ashfall_erasure_receipts_row_append_only();
+      DROP FUNCTION IF EXISTS railtracks_erasure_receipts_truncate_guard();
+      DROP FUNCTION IF EXISTS railtracks_erasure_receipts_row_append_only();
     SQL
     drop_table :erasure_receipts
   end
