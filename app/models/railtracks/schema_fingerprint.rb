@@ -2,7 +2,7 @@
 
 require "digest"
 
-module Ashfall
+module Railtracks
   # Deterministic digest of the model columns and registry declarations that an
   # erasure plan was built from. Receipts record this value so a later reviewer
   # can tell whether the plan changed after the evidence was written.

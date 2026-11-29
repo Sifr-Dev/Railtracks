@@ -2,8 +2,8 @@
 
 require "test_helper"
 
-module Ashfall
-  # Exercises Ashfall::DueForErasure against real persisted receipts.
+module Railtracks
+  # Exercises Railtracks::DueForErasure against real persisted receipts.
   #
   # These are integration tests, not unit tests: every assertion reads rows that
   # were written through ReceiptStore into PostgreSQL and then re-loaded, so the
