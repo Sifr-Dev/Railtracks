@@ -294,6 +294,7 @@ Results on 2026-12-02, with Ruby 4.0.10 and Rails 8.1.4.1:
 - SQLite: **54 runs, 203 assertions, 0 failures, 0 errors, 0 skips**.
 - PostgreSQL: **54 runs, 203 assertions, 0 failures, 0 errors, 0 skips**.
 - RuboCop: **54 files inspected, no offenses detected**.
+- Brakeman 8.1.1: **0 security warnings, 0 errors**.
 - A fresh SQLite database ran all four migrations, including both append-only
   triggers. A fresh PostgreSQL database did the same.
 - Minitest prints one "Test is missing assertions" notice for a test that

@@ -102,6 +102,16 @@ Inspecting 54 files
 54 files inspected, no offenses detected
 ```
 
+Security scan:
+
+```text
+Brakeman 8.1.1
+Rails Version: 8.1.4.1
+Errors: 0
+Security Warnings: 0
+No warnings found
+```
+
 ## Core loop against a real SQLite database
 
 The script `script/core_loop.rb` loads `config/erasure.demo.yml`, builds the
