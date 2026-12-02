@@ -4,57 +4,57 @@
 
 [![Ruby](https://img.shields.io/badge/RUBY-4.0-cc342d?style=for-the-badge&logo=ruby&logoColor=white&labelColor=1b1f27)](https://www.ruby-lang.org/)
 [![Rails](https://img.shields.io/badge/RAILS-8.1-cc0000?style=for-the-badge&logo=rubyonrails&logoColor=white&labelColor=1b1f27)](https://rubyonrails.org/)
+[![SQLite](https://img.shields.io/badge/SQLITE-3.54-003b57?style=for-the-badge&logo=sqlite&logoColor=white&labelColor=1b1f27)](https://www.sqlite.org/)
 [![PostgreSQL](https://img.shields.io/badge/POSTGRESQL-18-4169e1?style=for-the-badge&logo=postgresql&logoColor=white&labelColor=1b1f27)](https://www.postgresql.org/)
 [![CI](https://github.com/Sifr-Dev/Railtracks/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Railtracks/actions/workflows/ci.yml)
 
 Retention planning and verifiable erasure evidence for Rails. This is a
 technical control, not legal advice.
 
-You declare which model fields hold personal data, what should happen to each
-(delete, pseudonymize or retain), and why anything is retained. Railtracks turns
-that into an immutable erasure plan for one subject, runs it in a single
-database transaction, and stores a tamper-evident receipt (HMAC, append-only,
-enforced by database triggers). Unknown or malformed declarations fail closed.
+You declare which model columns hold personal data, what must happen to each
+one, and why anything is retained. Railtracks validates that declaration against
+the real model columns, builds a frozen erasure plan for one subject, applies it
+in a single database transaction, and stores a tamper-evident receipt. The
+receipt is HMAC-signed and append-only: database triggers reject updates,
+deletes and, on PostgreSQL, truncation. Unknown, incomplete or malformed
+declarations fail closed before a write.
 
-Requires Ruby 4.0, Rails 8.1 and PostgreSQL 18.
+## What it does
 
-## What it is
+- **Declares personal data explicitly.** Every column of a managed model must
+  have an action: `delete`, `pseudonymize` or `retain`. Retention needs a
+  written justification.
+- **Audits schema coverage.** `SchemaAudit` compares declarations with the
+  columns of the loaded model classes and reports unknown models, unknown
+  columns and undeclared columns.
+- **Builds a frozen plan.** The plan records the action, category, retention and
+  due date for each column. `SchemaFingerprint` turns the model columns and
+  declarations into a stable SHA-256 identity.
+- **Executes transactionally.** The executor finds the subject by reference,
+  changes only the declared columns, and rolls the whole plan back if any action
+  fails. Retained columns are not touched.
+- **Records evidence.** A receipt stores the pseudonymous subject token, model,
+  schema fingerprint, action outcomes, UTC completion time, a SHA-256
+  fingerprint and an HMAC-SHA256 signature. It never stores the original
+  subject reference or any field value.
+- **Enforces append-only storage.** Unique plan and idempotency keys prevent
+  duplicate evidence, Active Record refuses to update a persisted receipt, and
+  database triggers reject row `UPDATE` and `DELETE` (plus `TRUNCATE` when the
+  PostgreSQL table holds evidence).
+- **Reports due work without hiding gaps.** `DueForErasure` separates due
+  receipts from undatable and unverifiable ones; `Report#complete?` is false
+  whenever evidence was skipped or truncated.
+- **Has no erasure web route.** The workflow is an internal service API for
+  trusted application code.
 
-Railtracks is a Rails application for declaring which model fields contain
-personal data, what should happen to them, and why anything is retained. It
-turns a validated declaration into an immutable erasure plan keyed by a
-pseudonymous subject token, executes delete/pseudonymize/retain actions in one
-transaction, and stores append-only, HMAC-verified receipts.
+## Requirements
 
-## Current capabilities
-
-- **Validated, immutable erasure plans.** Delete, pseudonymize and retain are
-  explicit actions; retained data requires a justification.
-- **Schema coverage audit** comparing declared fields with actual model columns
-  and reporting unknown declarations and undeclared columns.
-- **Transactional erasure execution** that requires full target-model coverage,
-  applies actions in one PostgreSQL transaction, and returns a receipt with an
-  HMAC subject token, action outcomes, UTC timestamp and schema fingerprint.
-- **Bounded association erasure** for the explicitly declared
-  `User has_many :notes` relationship, with both schemas required before any
-  write.
-- **Append-only receipt storage with database-enforced immutability.** Triggers
-  reject updates, deletes and truncation; unique idempotency keys converge
-  duplicate requests on the first evidence row.
-- **Retention due dates from the longest declared period**, with exact boundary
-  behaviour and a bounded query limit.
-- **Fail-closed due reports** with three explicit buckets: due entries,
-  undatable receipts whose model is no longer declared, and unverifiable
-  receipts that fail their own HMAC/fingerprint check. `Report#complete?` is
-  false whenever evidence was skipped or truncated.
-- **No route that erases, reads or deletes receipts.** The workflow is a
-  trusted service-level API.
+- Ruby 4.0.10 and Rails 8.1, pinned through `mise` and Bundler.
+- SQLite for local development, the demo and the test suite.
+- PostgreSQL 18 for a deployed evidence store. CI runs the test matrix against
+  both adapters.
 
 ## Install
-
-Requirements: Ruby 4.0.10 and PostgreSQL 18, both pinned here through `mise` and
-Bundler. Development and test use a project-local cluster on port 55432, not the
-system service.
 
 ```sh
 git clone https://github.com/Sifr-Dev/Railtracks.git
@@ -65,100 +65,280 @@ mise exec -- bundle install
 
 ## Quick start
 
+The default adapter is SQLite. This creates `storage/development.sqlite3` and
+runs the whole loop: validate the demo declaration, build the plan, erase one
+subject, write the receipt, and verify the result.
+
 ```sh
-mkdir -p .local
-initdb -D "$PWD/.local/pgdata" --encoding=UTF8 --locale=C.UTF-8 --auth=trust
-pg_ctl -D "$PWD/.local/pgdata" -o "-p 55432 -k $PWD/.local" -l "$PWD/.local/pg.log" start
-createdb -h "$PWD/.local" -p 55432 railtracks_development
-createdb -h "$PWD/.local" -p 55432 railtracks_test
-createdb -h "$PWD/.local" -p 55432 railtracks_queue
 mise exec -- bin/rails db:prepare
+mise exec -- bin/rails runner script/core_loop.rb
 ```
 
-Stop the local server when finished:
+This is the actual output of that run on 2026-12-02 (the full transcript is in
+[`docs/verification.md`](docs/verification.md)):
+
+```text
+Subject row before erasure
+--------------------------
+{
+  "id": 1,
+  "email": "person-dd484f26@example.test",
+  "name": "Example Person",
+  "created_at": "2026-12-02 17:42:51 UTC",
+  "updated_at": "2026-12-02 17:42:51 UTC",
+  "subject_ref": "demo-6a0d2c88ce41ed41"
+}
+
+Evidence record
+---------------
+{
+  "id": 1,
+  "subject_token": "railtracks:1bdca5bd751839c163e7c52ebcf3b70c581c8f2ede625b33fb60a878134b9467",
+  "model": "User",
+  "schema_fingerprint": "7a5fcd2865c54870cb50e0acb18d883b082b5b80d303799c09d21d8515ff2807",
+  "idempotency_key": "demo-6fb5d69c2dceb44d",
+  "actions": [
+    { "column": "created_at", "action": "retained" },
+    { "column": "email", "action": "pseudonymized" },
+    { "column": "id", "action": "retained" },
+    { "column": "name", "action": "deleted" },
+    { "column": "subject_ref", "action": "pseudonymized" },
+    { "column": "updated_at", "action": "retained" }
+  ],
+  "completed_at": "2026-12-02T17:42:51.553Z",
+  "fingerprint": "3f24d5c07eee7780f95226d77c284559245a091c34f7bb3ee3805e54fc21f766",
+  "signature": "a83fea836c7412881b941af32fba1103789a5f075eae0adfa95201d479853bd2"
+}
+
+Subject row after erasure
+-------------------------
+{
+  "id": 1,
+  "email": "erased-5ed85fb5651e5daf9a748b8ea9728fc960b49efe8c37e34086712088f78490f9",
+  "name": null,
+  "created_at": "2026-12-02 17:42:51 UTC",
+  "updated_at": "2026-12-02 17:42:51 UTC",
+  "subject_ref": "railtracks:1bdca5bd751839c163e7c52ebcf3b70c581c8f2ede625b33fb60a878134b9467"
+}
+
+Verification
+------------
+original email absent from the row         true
+original name absent from the row          true
+original email absent from the table       true
+original name absent from the table        true
+row id preserved                           true
+created_at preserved                       true
+retained columns unchanged                 true
+receipt verifies against the secret        true
+receipt is still stored                    true
+evidence row count                         1
+Core loop verified.
+```
+
+The original values are gone from the row and from the table; the row survives
+with its primary key and retained timestamps; the stored receipt verifies
+against the secret that signed it. Nothing in the receipt contains the original
+email, name or subject reference.
+
+To use another SQLite file or a PostgreSQL database:
 
 ```sh
-pg_ctl -D "$PWD/.local/pgdata" stop
+RAILTRACKS_SQLITE_DATABASE=/path/to/railtracks.sqlite3 mise exec -- bin/rails db:prepare
+
+RAILTRACKS_DB_ADAPTER=postgresql mise exec -- bin/rails db:prepare
 ```
 
-`config/master.key` and `.local/` are not committed. The local cluster uses
-trust authentication on a private Unix socket only.
+PostgreSQL connection settings are `RAILTRACKS_DB_HOST`, `RAILTRACKS_DB_PORT`,
+`RAILTRACKS_DB_USER` and `RAILTRACKS_DB_PASSWORD`. A project-local cluster on
+port 55432 is supported; production is expected to supply its own database.
+
+## Declaration format
+
+The declaration is YAML with a top-level `declarations` list. Every column of a
+model under management must appear.
+
+```yaml
+declarations:
+  - model: User
+    column: email
+    category: contact
+    action: pseudonymize
+    retention: 30 days
+
+  - model: User
+    column: name
+    category: contact
+    action: delete
+    retention: 30 days
+
+  - model: User
+    column: id
+    category: identifier
+    action: retain
+    retention: 7 years
+    justification: Primary key required to keep the audit row linkable
+
+  - model: User
+    column: created_at
+    category: metadata
+    action: retain
+    retention: 7 years
+    justification: Audit timestamp
+
+  - model: User
+    column: updated_at
+    category: metadata
+    action: retain
+    retention: 7 years
+    justification: Audit timestamp
+```
+
+| Key | Accepted values |
+| --- | --- |
+| `model` | A loaded Ruby class name such as `User` |
+| `column` | A real database column on that model |
+| `category` | A lowercase annotation such as `contact` or `identifier` |
+| `action` | `delete`, `pseudonymize` or `retain` |
+| `retention` | A positive number plus `day(s)`, `week(s)`, `month(s)` or `year(s)`, at most 100 years |
+| `justification` | Required and non-blank when the action is `retain` |
+
+A full example is in [`config/erasure.example.yml`](config/erasure.example.yml);
+the demo declaration used by the quick start is
+[`config/erasure.demo.yml`](config/erasure.demo.yml).
+
+Validation happens when `Railtracks::Registry` is constructed. Bad model names,
+unknown actions, unparseable durations and unjustified retention raise
+`Railtracks::Registry::InvalidDeclaration` or
+`RetentionJustificationRequired`. Coverage is checked separately by
+`SchemaAudit`; execution refuses a target model with an unknown or undeclared
+column.
+
+## Using the API
+
+```ruby
+registry = Railtracks::Registry.from_yaml(Rails.root.join("config/erasure.yml"))
+secret = ENV.fetch("RAILTRACKS_SECRET")
+
+execution = Railtracks::ErasureExecution.new(
+  registry: registry,
+  model_classes: [ User, Note ],
+  secret: secret
+)
+store = Railtracks::ReceiptStore.new(secret: secret)
+
+receipt = Railtracks::RecordedErasureExecution.new(execution: execution, store: store).call(
+  "subject-123",
+  idempotency_key: "request-2026-12-02-0001"
+)
+
+receipt.verified?(secret)  # => true
+receipt.actions            # => [{"column" => "email", "action" => "pseudonymized"}, ...]
+```
+
+`RecordedErasureExecution` runs the plan and writes the receipt in one
+transaction. If the receipt cannot be written, the erasure is rolled back. A
+repeat call with the same subject, model and schema fingerprint returns the
+existing receipt instead of erasing again.
+
+Planning and auditing do not write:
+
+```ruby
+registry.plan(subject: "subject-123", as_of: Time.now.utc).each do |entry|
+  puts "#{entry[:model]}.#{entry[:column]} => #{entry[:action]} (due #{entry[:due_at]})"
+end
+
+findings = Railtracks::SchemaAudit.new(registry, [ User, Note ]).findings
+findings.each { |finding| puts "#{finding.kind}: #{finding.message}" }
+```
+
+Due work is reported from stored receipts, not from live rows:
+
+```ruby
+report = Railtracks::DueForErasure.new(registry: registry, secret: secret).call(limit: 100)
+abort "incomplete evidence" unless report.complete?
+report.entries.each { |entry| puts "#{entry.subject_token} due #{entry.due_at}" }
+```
+
+## Evidence record
+
+The `erasure_receipts` table stores `subject_token`, `model`,
+`schema_fingerprint`, `idempotency_key`, `actions`, `completed_at`, `fingerprint`
+and `signature`. The canonical payload is:
+
+```json
+{
+  "domain": "railtracks.erasure-receipt.v1",
+  "subject_token": "railtracks:<64 hex>",
+  "model": "User",
+  "schema_fingerprint": "<64 hex>",
+  "actions": [{ "column": "email", "action": "pseudonymized" }],
+  "completed_at": "2026-12-02T17:42:51.553401Z"
+}
+```
+
+`fingerprint` is SHA-256 of that JSON and `signature` is HMAC-SHA256 of the same
+JSON. Verification recomputes both from the stored row in constant time. The
+append-only boundary is enforced by the database, not only by Ruby. See
+[`docs/architecture.md`](docs/architecture.md) for the full model.
 
 ## Verification
 
 ```sh
 mise exec -- bin/rails test
 mise exec -- bin/rubocop
-bundle exec brakeman --quiet --no-pager --exit-on-warn --exit-on-error
 ```
 
-- `bin/rails test`: **53 runs, 201 assertions, 0 failures, 0 errors, 0 skips**.
-  One test is flagged by Minitest as missing assertions; it exercises a database
-  trigger and asserts through SQL failures rather than Minitest assertions.
-- `bin/rubocop`: 53 files inspected, 0 offenses.
-- Brakeman: 0 security warnings, 0 errors.
-- `bin/brakeman` prepends `--ensure-latest`, and its update check needs network;
-  the scan above uses `bundle exec brakeman` to bypass only the version check.
-  CI uses the wrapper.
+Results on 2026-12-02, with Ruby 4.0.10 and Rails 8.1.4.1:
 
-## Architecture
+- SQLite: **54 runs, 203 assertions, 0 failures, 0 errors, 0 skips**.
+- PostgreSQL: **54 runs, 203 assertions, 0 failures, 0 errors, 0 skips**.
+- RuboCop: **54 files inspected, no offenses detected**.
+- A fresh SQLite database ran all four migrations, including both append-only
+  triggers. A fresh PostgreSQL database did the same.
+- Minitest prints one "Test is missing assertions" notice for a test that
+  probes a unique index through raw SQL and asserts on the raised
+  `RecordNotUnique`; it is not a skipped or silently passing test.
 
-```text
-app/models/railtracks
-  registry.rb                     declaration validation and plan construction
-  retention_period.rb             bounded duration parsing and due dates
-  schema_audit.rb                 declared-vs-actual column coverage
-  schema_fingerprint.rb           stable plan/schema digest
-  subject_token.rb                HMAC pseudonymous subject identifiers
-  erasure_execution.rb            transactional delete/pseudonymize/retain
-  association_erasure_execution.rb  bounded User -> notes workflow
-  erasure_receipt.rb              append-only evidence record
-  receipt_store.rb                idempotent receipt persistence
-  recorded_erasure_execution.rb   execution + receipt in one call
-  due_for_erasure.rb              fail-closed retention report
-config/erasure.example.yml        declaration format example
-test/models/railtracks            model and database-integrity suites
-```
-
-## Benchmarks
-
-No benchmark is published. This is a correctness- and evidence-oriented
-workflow; throughput is not measured.
-
-## Limitations
-
-- The registry validates declarations but does not prove complete schema
-  coverage on its own; `SchemaAudit` reports gaps and execution refuses partial
-  target coverage.
-- Association erasure is deliberately limited to one declared
-  `User has_many :notes` workflow. Arbitrary association discovery is not
-  implemented.
-- ActiveStorage attachment erasure and background job processing are not
-  implemented.
-- There is no compliance certificate and no legal advice; the output is
-  technical evidence.
-- There is no authenticated web endpoint for erasure, by design.
-- A receipt proves what this system executed and recorded; it does not prove a
-  downstream backup, replica or third-party system erased its copy.
-- Retention periods are derived from declarations; a missing or undatable model
-  makes the report incomplete rather than silently due.
-- Secret rotation invalidates verification of receipts created with the old
-  secret unless the old key is retained.
+The full transcript, the migration output and the gaps are in
+[`docs/verification.md`](docs/verification.md).
 
 ## What it does not do
 
-- Declared association graphs beyond the single bounded workflow.
-- ActiveStorage and external-system erasure adapters.
-- Background execution with the same receipt guarantees.
-- A signed, exportable evidence bundle for auditors.
-- Key-rotation support that keeps historical receipts verifiable.
-- Multi-tenant authorization and an authenticated operator surface.
+- Erase backups, replicas, snapshots, WAL files, free pages or third-party
+  systems.
+- Overwrite physical storage or provide media sanitisation.
+- Discover arbitrary associations, polymorphic relations, join tables or
+  denormalised copies.
+- Erase ActiveStorage attachments, search indexes, caches or queue payloads.
+- Run erasures in a background job with the same receipt guarantees.
+- Export a signed evidence bundle for an auditor.
+- Rotate keys while keeping historical receipts verifiable.
+- Provide an authenticated operator surface or multi-tenant authorization.
+- Decide whether a declaration or retention period is lawful. It is a technical
+  control, not legal advice.
+
+## Limits
+
+The short version: a receipt proves what this application executed and recorded.
+It does not prove that every copy is gone. Coverage is limited to the model
+classes and associations you give it; a declaration can be complete and still
+wrong; `delete` sets a column to `NULL` rather than deleting the row; the HMAC
+depends on a secret and a trustworthy database operator; and retention is fixed
+duration arithmetic, not a legal calendar.
+
+Read [`docs/limits.md`](docs/limits.md) before relying on the output.
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md): declarations, planner, executor,
+  evidence format and trust boundary.
+- [`docs/verification.md`](docs/verification.md): commands, real output and what
+  is not covered.
+- [`docs/limits.md`](docs/limits.md): scope, storage and integrity limits.
 
 ## License
 
-**No licence is granted.** This repository has no `LICENSE` file and no other
-statement — metadata, badge, release note or package manifest — grants reuse
-rights. All rights are reserved by the copyright holder: copying, modifying,
-redistributing or sublicensing this code needs written permission. In
-particular, this project is not MIT-licensed even if a directory listing,
-scanner or aggregator shows it as such.
+MIT. See [`LICENSE`](LICENSE).
+
+Copyright (c) 2026 Mohamed Salahy

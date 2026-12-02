@@ -6,164 +6,156 @@
 
 [![Ruby](https://img.shields.io/badge/RUBY-4.0-cc342d?style=for-the-badge&logo=ruby&logoColor=white&labelColor=1b1f27)](https://www.ruby-lang.org/)
 [![Rails](https://img.shields.io/badge/RAILS-8.1-cc0000?style=for-the-badge&logo=rubyonrails&logoColor=white&labelColor=1b1f27)](https://rubyonrails.org/)
+[![SQLite](https://img.shields.io/badge/SQLITE-3.54-003b57?style=for-the-badge&logo=sqlite&logoColor=white&labelColor=1b1f27)](https://www.sqlite.org/)
 [![PostgreSQL](https://img.shields.io/badge/POSTGRESQL-18-4169e1?style=for-the-badge&logo=postgresql&logoColor=white&labelColor=1b1f27)](https://www.postgresql.org/)
 [![CI](https://github.com/Sifr-Dev/Railtracks/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Railtracks/actions/workflows/ci.yml)
 
 تخطيط للاحتفاظ بالبيانات وأدلة قابلة للتحقق على المحو في Rails. هذه أداة تقنية
 وليست استشارة قانونية.
 
-تعلن أي حقول في النماذج تحوي بيانات شخصية، وماذا يحدث لكل حقل (حذف أو إخفاء
-هوية أو احتفاظ)، ولماذا يُحتفَظ بأي شيء. يحوّل Railtracks ذلك إلى خطة محو ثابتة
-لشخص واحد، وينفذها في معاملة واحدة بقاعدة البيانات، ويخزن إيصالًا يكشف العبث
-(HMAC، للإلحاق فقط، مفروض بمشغّلات قاعدة البيانات). الإعلانات المجهولة أو
-المشوهة تفشل بإغلاق آمن.
+تُعلن أي أعمدة النماذج تحوي بيانات شخصية، وما يجب أن يحدث لكل عمود، ولماذا
+يُحتفَظ بأي شيء. يتحقق Railtracks من هذا الإفصاح مقابل أعمدة النماذج الفعلية،
+ويبني خطة محو ثابتة لشخص واحد، وينفّذها في معاملة واحدة بقاعدة البيانات، ثم
+يخزّن إيصالًا يكشف العبث. الإيصال موقّع بـ HMAC وللإلحاق فقط: ترفض مشغّلات
+قاعدة البيانات التحديث والحذف، وترفض كذلك التفريغ (TRUNCATE) على PostgreSQL
+طالما يحوي الجدول دليلًا. الإفصاحات المجهولة أو الناقصة أو المشوهة تفشل مغلقة
+قبل أي كتابة.
 
-يتطلب Ruby 4.0 وRails 8.1 وPostgreSQL 18.
+## ما الذي يفعله
 
-## نظرة عامة
+- **يُفصح عن البيانات الشخصية صراحةً.** يجب أن يكون لكل عمود في نموذج مُدار
+  إجراء واضح: `delete` أو `pseudonymize` أو `retain`. والاحتفاظ يتطلب تبريرًا
+  مكتوبًا.
+- **يدقّق تغطية المخطط.** يقارن `SchemaAudit` الإفصاحات بأعمدة النماذج
+  المحمّلة، ويبلّغ عن النماذج المجهولة والأعمدة المجهولة والأعمدة غير
+  المُفصح عنها.
+- **يبني خطة ثابتة.** تسجّل الخطة الإجراء والتصنيف ومدة الاحتفاظ وتاريخ
+  الاستحقاق لكل عمود. ويحوّل `SchemaFingerprint` أعمدة النموذج والإفصاحات إلى
+  بصمة SHA-256 ثابتة.
+- **ينفّذ داخل معاملة.** يجد المنفّذ الشخص بمرجعه، ويغيّر الأعمدة المُفصح عنها
+  فقط، ويُرجع الخطة كاملة إذا فشل أي إجراء. الأعمدة المُحتفَظ بها لا تُلمس.
+- **يسجّل الدليل.** يحوي الإيصال رمز الشخص المستعار، واسم النموذج، وبصمة
+  المخطط، ونتائج الإجراءات، ووقت الإكمال بتوقيت UTC، وبصمة SHA-256، وتوقيع
+  HMAC-SHA256. ولا يخزّن مرجع الشخص الأصلي ولا أي قيمة حقل.
+- **يفرض التخزين للإلحاق فقط.** مفاتيح الخطة وعدم التكرار الفريدة تمنع تكرار
+  الدليل، ويرفض Active Record تحديث إيصال مخزّن، وترفض مشغّلات قاعدة البيانات
+  `UPDATE` و`DELETE` على الصفوف، إضافة إلى `TRUNCATE` عندما يحوي جدول
+  PostgreSQL دليلًا.
+- **يبلّغ عن المستحق دون إخفاء الفجوات.** يفصل `DueForErasure` الإيصالات
+  المستحقة عن غير القابلة للتأريخ وغير القابلة للتحقق، وتكون
+  `Report#complete?` مساوية لـ `false` كلما جرى تخطّي دليل أو اقتطاعه.
+- **لا يملك مسار ويب للمحو.** سير العمل واجهة برمجية داخلية لكود التطبيق
+  الموثوق.
 
-Railtracks تطبيق Rails يسمح بالإفصاح عمّا هي حقول النماذج التي تحوي بيانات
-شخصية، وما الذي يجب أن يحدث لها، ولماذا يُحتفظ بأي شيء منها. يحوّل التطبيق
-إفصاحًا مُتحقَّقًا منه إلى خطة محو غير قابلة للتغيير مرتبطة برمز ذاتي مستعار
-(pseudonymous subject token)، وينفّذ إجراءات الحذف وإخفاء الهوية والاحتفاظ
-داخل معاملة واحدة، ثم يخزّن إيصالات (receipts) ملحقة فقط (append-only)
-موقّعة بـ HMAC ومُتحقَّق منها. الإفصاحات غير المعروفة أو المشوّهة تفشل مغلقة
-(fail closed).
+## المتطلبات
 
-لا تُخزَّن في الإيصال إلا حصيلة الإجراءات والرمز المستعار واسم النموذج وبصمة
-المخطط ووقت الإكمال وبصمتان؛ ولا يُخزَّن مرجع الشخص الأصلي إطلاقًا.
+- Ruby 4.0.10 وRails 8.1، مثبّتان عبر `mise` وBundler.
+- SQLite للتطوير المحلي والعرض التجريبي ومجموعة الاختبارات.
+- PostgreSQL 18 لمخزن الأدلة في بيئة منشورة. تشغّل CI مصفوفة الاختبارات على
+  المحوّلين.
 
-## الإمكانات الحالية
-
-- **خطط محو مُتحقَّقة وغير قابلة للتغيير.** الحذف وإخفاء الهوية والاحتفاظ
-  إجراءات صريحة، والاحتفاظ ببيانات يتطلب تبريرًا.
-- **تدقيق تغطية المخطط** يقارن الحقول المُفصح عنها بأعمدة النموذج الفعلية،
-  ويبلّغ عن الإفصاحات غير المعروفة والأعمدة غير المُفصح عنها.
-- **تنفيذ محو داخل معاملة** يتطلب تغطية كاملة للنموذج المستهدف، ويطبّق
-  الإجراءات في معاملة PostgreSQL واحدة، ويعيد إيصالًا يحوي رمزًا مستعارًا
-  بـ HMAC ونتائج الإجراءات وطابعًا زمنيًا بتوقيت UTC وبصمة مخطط.
-- **محو ارتباطات محدود النطاق** لعلاقة `User has_many :notes` المُفصح عنها
-  صراحةً، مع اشتراط المخططين قبل أي كتابة.
-- **تخزين إيصالات ملحق فقط بفرض عدم قابلية التغيير من قاعدة البيانات.**
-  المشغّلات (triggers) ترفض التحديث والحذف والتفريغ، ومفاتيح الـ idempotency
-  الفريدة تجمع الطلبات المكرّرة على أول صف دليل.
-- **تواريخ استحقاق الاحتفاظ من أطول مدة مُفصح عنها**، مع سلوك دقيق عند
-  الحدود وحدّ استعلام محدود.
-- **تقارير استحقاق تفشل مغلقة** بثلاث سلال صريحة: مدخلات مستحقة، وإيصالات
-  بلا تاريخ لأن نموذجها لم يعد مُفصحًا عنه، وإيصالات غير قابلة للتحقق تفشل في
-  فحص HMAC/البصمة الخاص بها. تعيد `Report#complete?` القيمة `false` كلما جرى
-  تخطّي دليل أو اقتطاعه.
-- **لا يوجد مسار (route) يمحو الإيصالات أو يقرأها أو يحذفها.** سير العمل واجهة
-  برمجية على مستوى الخدمة الموثوقة.
-
-## التثبيت والإعداد
-
-المتطلبات: Ruby 4.0.10 وPostgreSQL 18، وكلاهما مثبّت هنا عبر `mise` وBundler.
-التطوير والاختبار يستخدمان عنقودًا محليًا داخل المشروع على المنفذ `55432`،
-وليس خدمة النظام.
+## التثبيت
 
 ```sh
 git clone https://github.com/Sifr-Dev/Railtracks.git
 cd Railtracks
 mise install --locked
 mise exec -- bundle install
-
-mkdir -p .local
-initdb -D "$PWD/.local/pgdata" --encoding=UTF8 --locale=C.UTF-8 --auth=trust
-pg_ctl -D "$PWD/.local/pgdata" -o "-p 55432 -k $PWD/.local" -l "$PWD/.local/pg.log" start
-createdb -h "$PWD/.local" -p 55432 railtracks_development
-createdb -h "$PWD/.local" -p 55432 railtracks_test
-createdb -h "$PWD/.local" -p 55432 railtracks_queue
-mise exec -- bin/rails db:prepare
 ```
-
-أوقف الخادم المحلي عند الانتهاء:
-
-```sh
-pg_ctl -D "$PWD/.local/pgdata" stop
-```
-
-ملفّا `config/master.key` والمجلد `.local/` غير مُضمَّنين في المستودع. العنقود
-المحلي يستخدم مصادقة الثقة (trust) على مقبس Unix خاص فقط.
 
 ## البدء السريع
 
-بعد إتمام خطوات التثبيت أعلاه، ولنفترض أن لديك إفصاحًا في
-`config/erasure.example.yml` ونموذج `User` محمّلًا:
+المحوّل الافتراضي هو SQLite. ينشئ الأمر التالي
+`storage/development.sqlite3` وينفّذ الحلقة كاملة: التحقق من إفصاح العرض
+التجريبي، وبناء الخطة، ومحو شخص واحد، وكتابة الإيصال، والتحقق من النتيجة.
 
 ```sh
-mise exec -- bin/rails runner 'puts Railtracks::SchemaAudit.new(
-  Railtracks::Registry.from_yaml("config/erasure.example.yml"), [User]
-).findings.map(&:message)'
+mise exec -- bin/rails db:prepare
+mise exec -- bin/rails runner script/core_loop.rb
 ```
 
-هذا يطبع فروقات التغطية بين الإفصاح والمخطط الفعلي. عندما تكون القائمة فارغة
-تكون التغطية مكتملة بالنسبة للنموذج المدقَّق.
-
-## الاستخدام
-
-كل الواجهة البرمجية على مستوى الخدمة؛ لا توجد نقطة نهاية HTTP للمحو أو
-للإيصالات، وهذا مقصود.
-
-### 1. تعريف الإفصاح وبناء الخطة
-
-```ruby
-registry = Railtracks::Registry.from_yaml(Rails.root.join("config/erasure.example.yml"))
-
-plan = registry.plan(subject: "subject-1", as_of: Time.now.utc)
-plan.each { |entry| puts "#{entry[:model]}.#{entry[:column]} => #{entry[:action]} due #{entry[:due_at]}" }
-```
-
-`plan` مصفوفة مجمّدة (frozen) من الهاشات المجمّدة؛ لا يمكن تعديل خطة بعد
-بنائها.
-
-### 2. التنفيذ وتسجيل الإيصال في نداء واحد
-
-```ruby
-secret = Rails.application.credentials.railtracks_secret
-execution = Railtracks::ErasureExecution.new(
-  registry: registry,
-  model_classes: [User, Note],
-  secret: secret
-)
-recorded = Railtracks::RecordedErasureExecution.new(
-  execution: execution,
-  store: Railtracks::ReceiptStore.new(secret: secret)
-).call("subject-1", idempotency_key: "request-key-0001")
-
-recorded.verified?(secret)   # => true
-```
-
-المفتاح السري يمرّره المستدعي؛ لا يقرأ Railtracks متغيّر بيئة بعينه. استخدم
-`Rails.application.credentials` أو أي مدير أسرار، ولا تُضمّن المفتاح في
-المستودع.
-
-### 3. استعلام المستحق للمحو
-
-```ruby
-report = Railtracks::DueForErasure.new(registry: registry, secret: secret).call(limit: 100)
-
-report.due_count
-report.complete?
-report.entries
-report.undatable
-report.unverifiable
-```
+هذا هو الناتج الفعلي لتشغيله في 2026-12-02 (النص الكامل في
+[`docs/verification.md`](docs/verification.md)):
 
 ```text
-report.due_count     عدد الإيصالات التي انقضت أطول مدة احتفاظ مُفصح عنها
-report.complete?     false إذا جرى تخطّي أو اقتطاع أي دليل
-report.entries       Data objects تحوي subject_token وmodel وdue_at وretention
-report.undatable     إيصالات سليمة بلا إفصاح حالي
-report.unverifiable  إيصالات فشلت في HMAC أو البصمة
+Subject row before erasure
+--------------------------
+{
+  "id": 1,
+  "email": "person-dd484f26@example.test",
+  "name": "Example Person",
+  "created_at": "2026-12-02 17:42:51 UTC",
+  "updated_at": "2026-12-02 17:42:51 UTC",
+  "subject_ref": "demo-6a0d2c88ce41ed41"
+}
+
+Evidence record
+---------------
+{
+  "id": 1,
+  "subject_token": "railtracks:1bdca5bd751839c163e7c52ebcf3b70c581c8f2ede625b33fb60a878134b9467",
+  "model": "User",
+  "schema_fingerprint": "7a5fcd2865c54870cb50e0acb18d883b082b5b80d303799c09d21d8515ff2807",
+  "idempotency_key": "demo-6fb5d69c2dceb44d",
+  "actions": [
+    { "column": "created_at", "action": "retained" },
+    { "column": "email", "action": "pseudonymized" },
+    { "column": "id", "action": "retained" },
+    { "column": "name", "action": "deleted" },
+    { "column": "subject_ref", "action": "pseudonymized" },
+    { "column": "updated_at", "action": "retained" }
+  ],
+  "completed_at": "2026-12-02T17:42:51.553Z",
+  "fingerprint": "3f24d5c07eee7780f95226d77c284559245a091c34f7bb3ee3805e54fc21f766",
+  "signature": "a83fea836c7412881b941af32fba1103789a5f075eae0adfa95201d479853bd2"
+}
+
+Subject row after erasure
+-------------------------
+{
+  "id": 1,
+  "email": "erased-5ed85fb5651e5daf9a748b8ea9728fc960b49efe8c37e34086712088f78490f9",
+  "name": null,
+  "created_at": "2026-12-02 17:42:51 UTC",
+  "updated_at": "2026-12-02 17:42:51 UTC",
+  "subject_ref": "railtracks:1bdca5bd751839c163e7c52ebcf3b70c581c8f2ede625b33fb60a878134b9467"
+}
+
+Verification
+------------
+original email absent from the row         true
+original name absent from the row          true
+original email absent from the table       true
+original name absent from the table        true
+row id preserved                           true
+created_at preserved                       true
+retained columns unchanged                 true
+receipt verifies against the secret        true
+receipt is still stored                    true
+evidence row count                         1
+Core loop verified.
 ```
 
-هذا استعلام إداري محدود، وليس سير عمل حذف. لا يعيد أبدًا إخفاء دليل لا يستطيع
-تفسيره؛ بل يضع كل إيصال في سلة واحدة صريحة.
+القيم الأصلية لم تعد موجودة في الصف ولا في الجدول؛ والصف باقٍ بمفتاحه
+الأساسي وطوابع الوقت المُحتفَظ بها؛ والإيصال المخزّن يتحقق بالمفتاح السري
+الذي وقّعه. لا يحوي الإيصال البريد الأصلي ولا الاسم ولا مرجع الشخص الأصلي.
 
-## مرجع الإعدادات وواجهة API
+لاستخدام ملف SQLite آخر أو قاعدة PostgreSQL:
 
-### صيغة الإفصاح (`config/erasure.example.yml`)
+```sh
+RAILTRACKS_SQLITE_DATABASE=/path/to/railtracks.sqlite3 mise exec -- bin/rails db:prepare
+
+RAILTRACKS_DB_ADAPTER=postgresql mise exec -- bin/rails db:prepare
+```
+
+تُضبط اتصالات PostgreSQL عبر `RAILTRACKS_DB_HOST` و`RAILTRACKS_DB_PORT`
+و`RAILTRACKS_DB_USER` و`RAILTRACKS_DB_PASSWORD`. يدعم المشروع عنقودًا محليًا
+على المنفذ 55432، وتتوقع بيئة الإنتاج قاعدة بياناتها الخاصة.
+
+## صيغة الإفصاح
+
+الإفصاح ملف YAML فيه قائمة `declarations` عليا. يجب أن يظهر كل عمود في نموذج
+مُدار.
 
 ```yaml
 declarations:
@@ -172,153 +164,181 @@ declarations:
     category: contact
     action: pseudonymize
     retention: 30 days
-    justification:
-  - model: Invoice
-    column: tax_id
+
+  - model: User
+    column: name
+    category: contact
+    action: delete
+    retention: 30 days
+
+  - model: User
+    column: id
     category: identifier
     action: retain
     retention: 7 years
-    justification: Statutory accounting record
+    justification: Primary key required to keep the audit row linkable
+
+  - model: User
+    column: created_at
+    category: metadata
+    action: retain
+    retention: 7 years
+    justification: Audit timestamp
+
+  - model: User
+    column: updated_at
+    category: metadata
+    action: retain
+    retention: 7 years
+    justification: Audit timestamp
 ```
 
-| الحقل | النوع | القواعد |
-| --- | --- | --- |
-| `model` | String | اسم ثابت بصيغة `User` أو `Admin::User`، ويطابق `\A[A-Z][A-Za-z0-9_:]*\z` |
-| `column` | String | اسم عمود بصيغة snake_case، ويطابق `\A[a-z_][a-z0-9_]*\z` |
-| `category` | Symbol/String | تصنيف صغير بصيغة snake_case مثل `contact` أو `identifier` |
-| `action` | Symbol/String | واحد من `delete` أو `pseudonymize` أو `retain` |
-| `retention` | String | إلزامي؛ الصيغة `N` ثم `day(s)` أو `week(s)` أو `month(s)` أو `year(s)` |
-| `justification` | String | إلزامي وغير فارغ عندما يكون `action: retain` |
-
-دلالات المدد: الشهر = 30 يومًا (2,592,000 ثانية)، والسنة = 365 يومًا
-(31,536,000 ثانية)، والحد الأقصى 100 سنة. أي مدة أخرى أو صفرية أو أكبر من
-الحد ترفع `Railtracks::Registry::InvalidDeclaration`.
-
-### واجهات Ruby الأساسية
-
-| الواجهة | الغرض |
+| المفتاح | القيم المقبولة |
 | --- | --- |
-| `Railtracks::Registry.from_yaml(path)` | تحميل الإفصاح والتحقق منه |
-| `Registry#plan(subject:, as_of:)` | خطة مجمّدة مع تواريخ استحقاق اختيارية |
-| `Railtracks::SchemaAudit.new(registry, models).findings` | فروقات التغطية |
-| `Railtracks::ErasureExecution#call(subject_ref, model:, audit_models:)` | تنفيذ معاملة واحدة وإرجاع إيصال |
-| `Railtracks::AssociationErasureExecution` | سير عمل `User -> notes` المحدود |
-| `Railtracks::ReceiptStore#record(...)` / `#find_by_idempotency_key` | تخزين الإيصالات والاستعلام عنها |
-| `Railtracks::RecordedErasureExecution#call` | تنفيذ + تخزين في نداء واحد |
-| `Railtracks::DueForErasure#call(limit:, subject_token:)` | تقرير الاستحقاق المغلق |
+| `model` | اسم صنف Ruby محمّل مثل `User` |
+| `column` | عمود حقيقي في قاعدة البيانات على ذلك النموذج |
+| `category` | تصنيف بأحرف صغيرة مثل `contact` أو `identifier` |
+| `action` | `delete` أو `pseudonymize` أو `retain` |
+| `retention` | عدد موجب متبوع بـ `day(s)` أو `week(s)` أو `month(s)` أو `year(s)`، بحد أقصى 100 سنة |
+| `justification` | مطلوب وغير فارغ عندما يكون الإجراء `retain` |
 
-### متغيّرات البيئة
+المثال الكامل في [`config/erasure.example.yml`](config/erasure.example.yml)،
+وإفصاح العرض التجريبي المستخدم في البدء السريع هو
+[`config/erasure.demo.yml`](config/erasure.demo.yml).
 
-| المتغيّر | الافتراضي | الغرض |
-| --- | --- | --- |
-| `RAILTRACKS_DB_HOST` | `.local/` داخل المشروع | مضيف PostgreSQL |
-| `RAILTRACKS_DB_PORT` | `55432` | منفذ PostgreSQL |
-| `RAILTRACKS_DB_USER` | فارغ | مستخدم قاعدة البيانات |
-| `RAILTRACKS_DB_PASSWORD` | فارغ | كلمة مرور قاعدة البيانات |
-| `RAILS_MAX_THREADS` | `5` | حجم تجمّع الاتصالات |
-| `RAILTRACKS_DATABASE_PASSWORD` | لا ينطبق | كلمة مرور الإنتاج فقط |
+يجري التحقق عند إنشاء `Railtracks::Registry`. أسماء النماذج غير الصالحة
+والإجراءات المجهولة والمدد غير القابلة للتحليل والاحتفاظ بلا تبرير ترفع
+`Railtracks::Registry::InvalidDeclaration` أو
+`RetentionJustificationRequired`. وتُفحص التغطية بشكل منفصل عبر
+`SchemaAudit`؛ ويرفض التنفيذ نموذجًا مستهدفًا فيه عمود مجهول أو غير مُفصح عنه.
+
+## استخدام الواجهة
+
+```ruby
+registry = Railtracks::Registry.from_yaml(Rails.root.join("config/erasure.yml"))
+secret = ENV.fetch("RAILTRACKS_SECRET")
+
+execution = Railtracks::ErasureExecution.new(
+  registry: registry,
+  model_classes: [ User, Note ],
+  secret: secret
+)
+store = Railtracks::ReceiptStore.new(secret: secret)
+
+receipt = Railtracks::RecordedErasureExecution.new(execution: execution, store: store).call(
+  "subject-123",
+  idempotency_key: "request-2026-12-02-0001"
+)
+
+receipt.verified?(secret)  # => true
+receipt.actions            # => [{"column" => "email", "action" => "pseudonymized"}, ...]
+```
+
+ينفّذ `RecordedErasureExecution` الخطة ويكتب الإيصال في معاملة واحدة. وإذا
+تعذّرت كتابة الإيصال، يُرجع المحو كاملًا. والنداء المتكرر بالشخص والنموذج
+وبصمة المخطط نفسها يعيد الإيصال الموجود بدل أن يمحو مرة أخرى.
+
+التخطيط والتدقيق لا يكتبان شيئًا:
+
+```ruby
+registry.plan(subject: "subject-123", as_of: Time.now.utc).each do |entry|
+  puts "#{entry[:model]}.#{entry[:column]} => #{entry[:action]} (due #{entry[:due_at]})"
+end
+
+findings = Railtracks::SchemaAudit.new(registry, [ User, Note ]).findings
+findings.each { |finding| puts "#{finding.kind}: #{finding.message}" }
+```
+
+ويُبلّغ عن العمل المستحق من الإيصالات المخزّنة، لا من الصفوف الحية:
+
+```ruby
+report = Railtracks::DueForErasure.new(registry: registry, secret: secret).call(limit: 100)
+abort "incomplete evidence" unless report.complete?
+report.entries.each { |entry| puts "#{entry.subject_token} due #{entry.due_at}" }
+```
+
+## سجل الدليل
+
+يخزّن جدول `erasure_receipts` الحقول `subject_token` و`model`
+و`schema_fingerprint` و`idempotency_key` و`actions` و`completed_at`
+و`fingerprint` و`signature`. الحمولة القانونية هي:
+
+```json
+{
+  "domain": "railtracks.erasure-receipt.v1",
+  "subject_token": "railtracks:<64 hex>",
+  "model": "User",
+  "schema_fingerprint": "<64 hex>",
+  "actions": [{ "column": "email", "action": "pseudonymized" }],
+  "completed_at": "2026-12-02T17:42:51.553401Z"
+}
+```
+
+`fingerprint` هو SHA-256 لتلك الحمولة، و`signature` هو HMAC-SHA256 لنفس
+الحمولة. يعيد التحقق حساب الاثنين من الصف المخزّن ويقارنهما بزمن ثابت. حدّ
+الإلحاق فقط مفروض من قاعدة البيانات، لا من Ruby وحدها. التفاصيل الكاملة في
+[`docs/architecture.md`](docs/architecture.md).
 
 ## التحقق
 
 ```sh
 mise exec -- bin/rails test
 mise exec -- bin/rubocop
-bundle exec brakeman --quiet --no-pager --exit-on-warn --exit-on-error
 ```
 
-النتيجة:
+النتائج في 2026-12-02 مع Ruby 4.0.10 وRails 8.1.4.1:
 
-- `bin/rails test`: **53 تشغيلًا، 201 تأكيدًا، 0 فشل، 0 خطأ، 0 تخطٍّ**.
-  اختبار قائم واحد يُعلَّم من Minitest بأنه بلا تأكيدات؛ وهو يستدعي مشغّل
-  قاعدة بيانات ويتحقق عبر فشل SQL بدل تأكيدات Minitest.
-- `bin/rubocop`: 53 ملفًا مفحوصًا، 0 مخالفة.
-- Brakeman: 0 تحذيرات أمنية، 0 أخطاء.
-- الأمر `bin/brakeman` نفسه يضيف `--ensure-latest`، وفحص التحديث يحتاج شبكة؛ لذا
-  نُفِّذ الفحص عبر `bundle exec brakeman`
-  لتجاوز فحص الإصدار فقط. يستخدم CI الغلاف الأصلي.
+- SQLite: **54 تشغيلًا، 203 تأكيدات، 0 فشل، 0 أخطاء، 0 تخطٍّ**.
+- PostgreSQL: **54 تشغيلًا، 203 تأكيدات، 0 فشل، 0 أخطاء، 0 تخطٍّ**.
+- RuboCop: **فُحص 54 ملفًا، بلا مخالفات**.
+- قاعدة SQLite جديدة نفّذت الترحيلات الأربعة، بما فيها مشغّلا الإلحاق فقط.
+  وقاعدة PostgreSQL جديدة نفّذت الشيء نفسه.
+- يطبع Minitest ملاحظة واحدة «Test is missing assertions» لاختبار يفحص فهرسًا
+  فريدًا عبر SQL خام ويعتمد على رفع `RecordNotUnique`؛ وهو ليس اختبارًا
+  متخطّى ولا ناجحًا بصمت.
 
-## البنية والتنفيذ
-
-```text
-app/models/railtracks
-  registry.rb                     declaration validation and plan construction
-  retention_period.rb             bounded duration parsing and due dates
-  schema_audit.rb                 declared-vs-actual column coverage
-  schema_fingerprint.rb           stable plan/schema digest
-  subject_token.rb                HMAC pseudonymous subject identifiers
-  erasure_execution.rb            transactional delete/pseudonymize/retain
-  association_erasure_execution.rb  bounded User -> notes workflow
-  erasure_receipt.rb              append-only evidence record
-  receipt_store.rb                idempotent receipt persistence
-  recorded_erasure_execution.rb   execution + receipt in one call
-  due_for_erasure.rb              fail-closed retention report
-config/erasure.example.yml        declaration format example
-test/models/railtracks            model and database-integrity suites
-```
-
-مسار التنفيذ: يُتحقَّق من الإفصاح عند البناء، ثم تُدقَّق التغطية قبل أي كتابة،
-ثم تُطبَّق الإجراءات داخل معاملة PostgreSQL واحدة. الإيصال يُبنى من حصيلة
-الإجراءات المرتّبة ويُوقّع بـ HMAC؛ ويمنع نموذج `ErasureReceipt` أي تعديل بعد
-الحفظ، وتفرض مشغّلات قاعدة البيانات رفض `UPDATE` و`DELETE` و`TRUNCATE`.
-
-## استكشاف الأخطاء وإصلاحها
-
-- **`PG::ConnectionBad` أو `could not connect to server`**: العنقود المحلي غير
-  مشغّل. تحقّق بـ `pg_isready -h "$PWD/.local" -p 55432` ثم شغّله بـ `pg_ctl`
-  كما في خطوات التثبيت. تذكّر أن الخادم النظامي على `5432` غير مستخدم هنا.
-- **`database "railtracks_test" does not exist`**: أنشئ قواعد البيانات الثلاث
-  ثم أعد `bin/rails db:prepare`.
-- **`Unsupported retention period`**: الصيغة المقبولة `30 days` أو `7 years`
-  فقط، ولا تُقبل الأرقام المجرّدة أو الوحدات الأخرى.
-- **`Retention of ... requires a justification`**: أضف `justification` غير
-  فارغ لكل إفصاح إجراءه `retain`.
-- **`SchemaMismatch` عند التنفيذ**: التدقيق وجد عمودًا مُفصحًا غير موجود أو
-  عمودًا فعليًا بلا إفصاح. شغّل `SchemaAudit` وطابق النتائج مع المخطط.
-- **إيصالات لا تتحقق بعد تغيير المفتاح السري**: تدوير المفتاح يُبطل التحقق من
-  الإيصالات القديمة ما لم يُحتفظ بالمفتاح القديم. هذا سلوك متوقّع، ويُذكر في
-  القيود.
-- **اختبارات تفشل بعد إعادة التسمية القديمة**: أي قاعدة بيانات تحمل البادئة
-  القديمة للرمز الذاتي سترفضها فحوص الصيغة. أعد إنشاء القواعد كما في قسم
-  الترقية.
-
-## القياسات
-
-لا توجد قياسات أداء منشورة. سير العمل موجّه نحو الصحة والأدلة، والإنتاجية
-(throughput) غير مقيسة.
-
-## القيود
-
-- يتحقق السجل من الإفصاحات لكنه لا يثبت تغطية المخطط بالكامل وحده؛ يبلّغ
-  `SchemaAudit` عن الفجوات، ويرفض التنفيذ التغطية الجزئية للنموذج المستهدف.
-- محو الارتباطات محدود عمدًا بسير عمل واحد مُفصح عنه هو
-  `User has_many :notes`. اكتشاف الارتباطات الاعتباطي غير منفّذ.
-- محو مرفقات ActiveStorage ومعالجة المهام الخلفية غير منفّذين.
-- لا توجد شهادة امتثال ولا مشورة قانونية؛ المخرجات دليل تقني.
-- لا توجد نقطة نهاية ويب موثّقة للمحو، وهذا بالتصميم.
-- الإيصال يثبت ما نفّذه هذا النظام وسجّله؛ ولا يثبت أن نسخة احتياطية أو نسخة
-  متماثلة أو نظامًا خارجيًا محا نسخته.
-- تُشتق مدد الاحتفاظ من الإفصاحات؛ النموذج المفقود أو غير القابل للتأريخ يجعل
-  التقرير غير مكتمل بدل أن يظهر مستحقًا بصمت.
-- تدوير المفتاح السري يُبطل التحقق من الإيصالات المنشأة بالمفتاح القديم ما لم
-  يُحتفظ بالمفتاح القديم.
+النص الكامل ومخرجات الترحيل والفجوات في
+[`docs/verification.md`](docs/verification.md).
 
 ## ما لا يفعله
 
-- رسوم ارتباطات مُفصح عنها تتجاوز سير العمل المحدود الواحد.
-- محو مرفقات ActiveStorage ومحو الأنظمة الخارجية.
-- تنفيذ خلفي بنفس ضمانات الإيصالات.
-- حزمة أدلة موقّعة قابلة للتصدير للمدققين.
-- دعم تدوير المفاتيح مع إبقاء الإيصالات التاريخية قابلة للتحقق.
-- تخويل متعدد المستأجرين وسطح مشغّل موثّق.
+- لا يمحو النسخ الاحتياطية ولا النسخ المتماثلة ولا اللقطات ولا ملفات WAL ولا
+  الصفحات الحرة ولا الأنظمة الخارجية.
+- لا يكتب فوق الوسائط الفعلية ولا يوفّر تعقيمًا للوسائط.
+- لا يكتشف الارتباطات الاعتباطية ولا العلاقات متعددة الأشكال ولا جداول الوصل
+  ولا النسخ غير المُطبّعة.
+- لا يمحو مرفقات ActiveStorage ولا فهارس البحث ولا الذاكنة ولا حمولات قوائم
+  الانتظار.
+- لا ينفّذ المحو في مهمة خلفية بنفس ضمانات الإيصال.
+- لا يصدّر حزمة أدلة موقّعة للمدققين.
+- لا يدوّر المفاتيح مع إبقاء الإيصالات التاريخية قابلة للتحقق.
+- لا يوفّر سطح مشغّل موثّقًا ولا تخويلًا متعدد المستأجرين.
+- لا يقرر ما إذا كان الإفصاح أو مدة الاحتفاظ قانونيين. هذه أداة تقنية وليست
+  استشارة قانونية.
+
+## القيود
+
+الخلاصة: الإيصال يثبت ما نفّذه هذا التطبيق وسجّله، ولا يثبت أن كل نسخة اختفت.
+التغطية محدودة بأصناف النماذج والارتباطات التي تمررها؛ والإفصاح قد يكون كاملًا
+ومع ذلك خاطئًا؛ و`delete` يضع `NULL` في العمود بدل حذف الصف؛ ويعتمد HMAC على
+مفتاح سري وعلى مشغّل قاعدة بيانات موثوق؛ والاحتفاظ حساب مدة ثابتة لا تقويم
+قانوني.
+
+اقرأ [`docs/limits.md`](docs/limits.md) قبل الاعتماد على الناتج.
+
+## الوثائق
+
+- [`docs/architecture.md`](docs/architecture.md): الإفصاحات والمخطِّط والمنفّذ
+  وصيغة الدليل وحدّ الثقة.
+- [`docs/verification.md`](docs/verification.md): الأوامر والناتج الحقيقي وما
+  لا يغطيه الاختبار.
+- [`docs/limits.md`](docs/limits.md): حدود النطاق والتخزين والسلامة.
 
 ## الترخيص
 
-**لا يُمنح أي ترخيص.** لا يحتوي هذا المستودع على ملف `LICENSE` ولا على أي بيان
-آخر يمنح حقوق إعادة الاستخدام، لا في البيانات الوصفية ولا في الشارة ولا في ملاحظة
-الإصدار ولا في بيان الحزمة. جميع الحقوق محفوظة لصاحب حقوق النشر: النسخ أو التعديل أو إعادة
-التوزيع أو الترخيص من الباطن لهذا الكود يتطلب إذنًا كتابيًا. على وجه الخصوص،
-هذا المشروع ليس مرخّصًا بـ MIT حتى لو أظهرته قائمة مجلدات أو ماسح أو مُجمّع
-على هذا النحو.
+MIT. راجع [`LICENSE`](LICENSE).
+
+حقوق النشر (c) 2026 Mohamed Salahy
 
 ---
 
