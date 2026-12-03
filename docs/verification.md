@@ -1,5 +1,7 @@
 # Verification
 
+**English** | [العربية](ar/verification.md)
+
 This page records commands that were actually run and the output that was
 actually produced. It is a snapshot, not a permanent guarantee: rerun the
 commands in your checkout.
