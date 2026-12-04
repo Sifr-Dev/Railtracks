@@ -5,8 +5,8 @@ require_relative "lib/railtracks/version"
 Gem::Specification.new do |spec|
   spec.name        = "railtracks"
   spec.version     = Railtracks::VERSION
-  spec.authors     = ["Mohamed Salahy"]
-  spec.email       = ["Salahy@tutanota.com"]
+  spec.authors     = [ "Mohamed Salahy" ]
+  spec.email       = [ "Salahy@tutanota.com" ]
 
   spec.summary     = "Opt-in Rails tracks for data lifecycle and operational guarantees."
   spec.description = "Railtracks adds opt-in tracks to Rails applications. Each track " \
@@ -22,15 +22,17 @@ Gem::Specification.new do |spec|
     "lib/**/*",
     "app/**/*",
     "db/**/*",
+    "docs/**/*",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
   ]
-  spec.require_paths = ["lib"]
+  spec.require_paths = [ "lib" ]
 
   spec.metadata = {
     "source_code_uri" => "https://github.com/Sifr-Dev/Railtracks",
     "changelog_uri" => "https://github.com/Sifr-Dev/Railtracks/blob/main/CHANGELOG.md",
+    "documentation_uri" => "https://github.com/Sifr-Dev/Railtracks/tree/main/railtracks/docs",
     "rubygems_mfa_required" => "true"
   }
 

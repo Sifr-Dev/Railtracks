@@ -8,8 +8,11 @@ Bundler.require(*Rails.groups)
 
 module Railtracks
   class Application < Rails::Application
-    # Initialize configuration defaults for originally generated Rails version.
-    config.load_defaults 8.1
+    # Initialize configuration defaults for the Rails version that is actually
+    # installed. The CI matrix runs this dummy host on Rails 7.2, 8.0 and 8.1,
+    # so hard-coding 8.1 would prevent the gem from being tested on the older
+    # supported versions.
+    config.load_defaults "#{Rails::VERSION::MAJOR}.#{Rails::VERSION::MINOR}"
 
     # The erasure-evidence boundary depends on check constraints and
     # append-only triggers, which schema.rb cannot represent. Keep the dumped

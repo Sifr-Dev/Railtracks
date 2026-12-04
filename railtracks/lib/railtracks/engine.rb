@@ -6,5 +6,12 @@ module Railtracks
   # engine, routes, or asset pipeline.
   class Engine < ::Rails::Engine
     isolate_namespace Railtracks
+
+    # Engine migrations live in db/migrate and are copied into the host with
+    # `bin/rails railtracks:install:migrations`. They are not run automatically
+    # so the host controls when the append-only table is created.
+    config.generators do |g|
+      g.test_framework :minitest, fixture: false
+    end
   end
 end

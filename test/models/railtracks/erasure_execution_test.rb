@@ -18,7 +18,7 @@ module Railtracks
     end
 
     def execution(extra: [])
-      Railtracks::ErasureExecution.new(registry: registry(extra: extra), model_classes: [ User ], secret: "test-secret")
+      Railtracks::ErasureExecution.new(registry: registry(extra: extra), model_classes: [ User ], secret: "test-secret", model: "User")
     end
 
     setup do
@@ -89,6 +89,22 @@ module Railtracks
       assert_raises(Railtracks::ErasureExecution::ConfigurationError) do
         Railtracks::ErasureExecution.new(registry: registry, model_classes: [ User ], secret: "")
       end
+    end
+
+    test "a target model is required and has no default" do
+      service = Railtracks::ErasureExecution.new(registry: registry, model_classes: [ User ], secret: "test-secret")
+
+      assert_nil service.model
+      assert_raises(Railtracks::ErasureExecution::ConfigurationError) { service.call("subject-1") }
+      assert_equal "Example Person", @user.reload.name
+    end
+
+    test "accepts a model class or a model name" do
+      by_class = Railtracks::ErasureExecution.new(registry: registry, model_classes: [ User ], secret: "test-secret", model: User)
+      by_name = Railtracks::ErasureExecution.new(registry: registry, model_classes: [ User ], secret: "test-secret", model: "User")
+
+      assert_equal "User", by_class.model
+      assert_equal "User", by_name.model
     end
   end
 end
