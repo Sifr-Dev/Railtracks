@@ -4,8 +4,8 @@
 
 **English** | [العربية](README.ar.md)
 
-[![Ruby](https://img.shields.io/badge/RUBY-4.0-cc342d?style=for-the-badge&logo=ruby&logoColor=white&labelColor=1b1f27)](https://www.ruby-lang.org/)
-[![Rails](https://img.shields.io/badge/RAILS-8.1-cc0000?style=for-the-badge&logo=rubyonrails&logoColor=white&labelColor=1b1f27)](https://rubyonrails.org/)
+[![Ruby](https://img.shields.io/badge/RUBY-3.2--3.4-cc342d?style=for-the-badge&logo=ruby&logoColor=white&labelColor=1b1f27)](https://www.ruby-lang.org/)
+[![Rails](https://img.shields.io/badge/RAILS-7.2--8.1-cc0000?style=for-the-badge&logo=rubyonrails&logoColor=white&labelColor=1b1f27)](https://rubyonrails.org/)
 [![SQLite](https://img.shields.io/badge/SQLITE-3.54-003b57?style=for-the-badge&logo=sqlite&logoColor=white&labelColor=1b1f27)](https://www.sqlite.org/)
 [![PostgreSQL](https://img.shields.io/badge/POSTGRESQL-18-4169e1?style=for-the-badge&logo=postgresql&logoColor=white&labelColor=1b1f27)](https://www.postgresql.org/)
 [![CI](https://github.com/Sifr-Dev/Railtracks/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Railtracks/actions/workflows/ci.yml)
@@ -51,12 +51,29 @@ declarations fail closed before a write.
 
 ## Requirements
 
-- Ruby 4.0.10 and Rails 8.1, pinned through `mise` and Bundler.
+- Ruby 3.2–3.4 and Rails 7.2–8.1. CI runs the full matrix; the local demo pins
+  Ruby 4.0.10 and Rails 8.1 through `mise`.
 - SQLite for local development, the demo and the test suite.
-- PostgreSQL 18 for a deployed evidence store. CI runs the test matrix against
-  both adapters.
+- PostgreSQL 18 for a deployed evidence store. CI also runs the test suite
+  against PostgreSQL.
 
 ## Install
+
+The root application in this repository is the gem's dummy host. In a real
+Rails application:
+
+```ruby
+# Gemfile
+gem "railtracks"
+```
+
+```sh
+bin/rails generate railtracks:install
+bin/rails railtracks:install:migrations
+bin/rails db:migrate
+```
+
+To work on the gem from this checkout:
 
 ```sh
 git clone https://github.com/Sifr-Dev/Railtracks.git
@@ -64,6 +81,10 @@ cd Railtracks
 mise install --locked
 mise exec -- bundle install
 ```
+
+The full install, upgrade and migration guides live in
+[`railtracks/README.md`](railtracks/README.md) and
+[`railtracks/docs/`](railtracks/docs/).
 
 ## Quick start
 
@@ -218,24 +239,30 @@ column.
 
 ## Using the API
 
+Configure the retention track once during boot:
+
 ```ruby
-registry = Railtracks::Registry.from_yaml(Rails.root.join("config/erasure.yml"))
-secret = ENV.fetch("RAILTRACKS_SECRET")
+# config/initializers/railtracks.rb
+Railtracks.configure do |config|
+  config.track :retention do |retention|
+    retention.receipt_secret = Rails.application.credentials.railtracks_secret
+    retention.registry = Railtracks::Registry.from_yaml(Rails.root.join("config/railtracks.yml"))
+    retention.model_classes = [ User, Note ]
+    retention.target_model = User
+  end
+end
+```
 
-execution = Railtracks::ErasureExecution.new(
-  registry: registry,
-  model_classes: [ User, Note ],
-  secret: secret
-)
-store = Railtracks::ReceiptStore.new(secret: secret)
+Then call the configured services. There is no hardcoded target model:
 
-receipt = Railtracks::RecordedErasureExecution.new(execution: execution, store: store).call(
+```ruby
+receipt = Railtracks.retention.recorded_execution.call(
   "subject-123",
   idempotency_key: "request-2026-12-02-0001"
 )
 
-receipt.verified?(secret)  # => true
-receipt.actions            # => [{"column" => "email", "action" => "pseudonymized"}, ...]
+receipt.verified?(Railtracks.retention.receipt_secret)  # => true
+receipt.actions  # => [{"column" => "email", "action" => "pseudonymized"}, ...]
 ```
 
 `RecordedErasureExecution` runs the plan and writes the receipt in one
@@ -246,6 +273,7 @@ existing receipt instead of erasing again.
 Planning and auditing do not write:
 
 ```ruby
+registry = Railtracks.retention.registry
 registry.plan(subject: "subject-123", as_of: Time.now.utc).each do |entry|
   puts "#{entry[:model]}.#{entry[:column]} => #{entry[:action]} (due #{entry[:due_at]})"
 end
@@ -257,14 +285,14 @@ findings.each { |finding| puts "#{finding.kind}: #{finding.message}" }
 Due work is reported from stored receipts, not from live rows:
 
 ```ruby
-report = Railtracks::DueForErasure.new(registry: registry, secret: secret).call(limit: 100)
+report = Railtracks.retention.due_for_erasure.call(limit: 100)
 abort "incomplete evidence" unless report.complete?
 report.entries.each { |entry| puts "#{entry.subject_token} due #{entry.due_at}" }
 ```
 
 ## Evidence record
 
-The `erasure_receipts` table stores `subject_token`, `model`,
+The `railtracks_erasure_receipts` table stores `subject_token`, `model`,
 `schema_fingerprint`, `idempotency_key`, `actions`, `completed_at`, `fingerprint`
 and `signature`. The canonical payload is:
 
@@ -293,9 +321,9 @@ mise exec -- bin/rubocop
 
 Results on 2026-12-02, with Ruby 4.0.10 and Rails 8.1.4.1:
 
-- SQLite: **54 runs, 203 assertions, 0 failures, 0 errors, 0 skips**.
-- PostgreSQL: **54 runs, 203 assertions, 0 failures, 0 errors, 0 skips**.
-- RuboCop: **54 files inspected, no offenses detected**.
+- SQLite: **69 runs, 268 assertions, 0 failures, 0 errors, 0 skips**.
+- PostgreSQL: **69 runs, 268 assertions, 0 failures, 0 errors, 0 skips**.
+- RuboCop: **72 files inspected, no offenses detected**.
 - Brakeman 8.1.1: **0 security warnings, 0 errors**.
 - A fresh SQLite database ran all four migrations, including both append-only
   triggers. A fresh PostgreSQL database did the same.
