@@ -34,7 +34,7 @@ gem "bootsnap", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", ">= 2.0.1"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
@@ -60,3 +60,7 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
 end
+
+# Ruby 3.2 is still in the supported matrix. rbs 4.2 requires Ruby 3.3,
+# so pin the last release that supports 3.2 until the matrix drops it.
+gem "rbs", "< 4.2"
