@@ -34,7 +34,7 @@ Railtracks::ReceiptStore
   canonicalises the outcome, hashes it, signs it, inserts once
         │
         ▼
-erasure_receipts (append-only, database-enforced)
+railtracks_erasure_receipts (append-only, database-enforced)
 ```
 
 ## نموذج الإفصاح
@@ -153,7 +153,7 @@ railtracks:<HMAC-SHA256(secret, subject_ref) as lowercase hex>
 
 ## صيغة الدليل
 
-يخزّن جدول `erasure_receipts`:
+يخزّن جدول `railtracks_erasure_receipts`:
 
 | العمود | المعنى |
 | --- | --- |

@@ -21,6 +21,12 @@ PostgreSQL was a project-local cluster on port 55432 with a Unix socket in
 through the project's `mise` toolchain and the build lock wrapper; the Ruby
 bundle and gem home are outside `/tmp`.
 
+The same suite was also run through the Rails 7.2 and 8.0 matrix gemfiles on the
+same Ruby. The final Rails 8.0 run on Ruby 4.0 hit an ActiveRecord 8.0
+`json`-column incompatibility (`unknown keyword: quirks_mode`) before any
+Railtracks code ran; the CI matrix uses Ruby 3.2–3.4, where that combination is
+supported. Rails 7.2 passed locally.
+
 ## Migrations
 
 ### SQLite
@@ -41,10 +47,13 @@ Four migrations ran:
 == 20261125124839 CreateUsers: migrating ======================================
 == 20261125124840 AddSubjectRefToUsers: migrating =============================
 == 20261126001726 CreateNotes: migrating ======================================
-== 20261126043500 CreateErasureReceipts: migrating ============================
--- execute("CREATE TRIGGER erasure_receipts_row_append_only ...")
--- execute("CREATE TRIGGER erasure_receipts_delete_guard ...")
-== 20261126043500 CreateErasureReceipts: migrated (0.0012s) ===================
+== 20261204000000 CreateRailtracksErasureReceipts: migrating ==================
+-- create_table(:railtracks_erasure_receipts)
+-- add_index(... name: "index_railtracks_erasure_receipts_on_plan_key")
+-- add_index(... name: "index_railtracks_erasure_receipts_on_idempotency_key")
+-- execute("CREATE TRIGGER railtracks_erasure_receipts_row_append_only ...")
+-- execute("CREATE TRIGGER railtracks_erasure_receipts_delete_guard ...")
+== 20261204000000 CreateRailtracksErasureReceipts: migrated (0.0019s) =========
 ```
 
 `schema_migrations` contained exactly the four versions above. The generated
@@ -53,13 +62,11 @@ ordering and Rails' application annotations.
 
 ### PostgreSQL
 
-The same migration path was run against an empty `railtracks_test` database with
-`RAILTRACKS_DB_ADAPTER=postgresql` and `SCHEMA` pointed at a temporary dump. The
-four migrations ran, including the two trigger functions, and `schema_migrations`
-contained the same four versions. This run also exposed a stale committed
-`db/structure.sql`: it recorded a migration version with no file and a redundant
-named `NOT NULL` constraint. Both were removed so the dump matches a database
-built from the migrations.
+The same migration path was run against an empty `railtracks_verify` database
+with `RAILTRACKS_DB_ADAPTER=postgresql`, a `DATABASE_URL`, and `SCHEMA` pointed
+at a temporary dump. The four migrations ran, including both trigger functions,
+and `schema_migrations` contained the same four versions. The generated dump
+matches the committed `db/structure.sql`.
 
 ## Tests
 
@@ -70,19 +77,19 @@ RAILS_ENV=test RAILTRACKS_DB_ADAPTER=sqlite3 bin/rails db:test:prepare test
 Run against SQLite:
 
 ```text
-Running 54 tests in parallel using 16 processes
+Running 69 tests in parallel using 16 processes
 
-Finished in 0.304525s, 177.3255 runs/s, 666.6124 assertions/s.
-54 runs, 203 assertions, 0 failures, 0 errors, 0 skips
+Finished in 0.319762s, 215.7855 runs/s, 838.1234 assertions/s.
+69 runs, 268 assertions, 0 failures, 0 errors, 0 skips
 ```
 
 Run against PostgreSQL:
 
 ```text
-Running 54 tests in parallel using 16 processes
+Running 69 tests in parallel using 16 processes
 
-Finished in 0.409950s, 131.7233 runs/s, 495.1821 assertions/s.
-54 runs, 203 assertions, 0 failures, 0 errors, 0 skips
+Finished in 0.433938s, 159.0089 runs/s, 617.5999 assertions/s.
+69 runs, 268 assertions, 0 failures, 0 errors, 0 skips
 ```
 
 One test prints Minitest's "Test is missing assertions" notice:
@@ -99,9 +106,7 @@ assertion in that file. It is not a skipped test and it is not a silent pass.
 Style check:
 
 ```text
-Inspecting 54 files
-......................................................
-54 files inspected, no offenses detected
+72 files inspected, no offenses detected
 ```
 
 Security scan:
@@ -114,12 +119,31 @@ Security Warnings: 0
 No warnings found
 ```
 
+`bin/bundler-audit` reported `No vulnerabilities found`.
+
+## Gem build
+
+```sh
+cd railtracks
+gem build railtracks.gemspec
+```
+
+```text
+  Successfully built RubyGem
+  Name: railtracks
+  Version: 0.1.0
+  File: railtracks-0.1.0.gem
+```
+
+The built gem contains the engine models, the migration, the install generator
+and the documentation. It does not contain the dummy application or its tests.
+
 ## Core loop against a real SQLite database
 
-The script `script/core_loop.rb` loads `config/erasure.demo.yml`, builds the
-plan for a new subject, executes it, writes the receipt and proves that the
-personal values are gone while the row survives. It was run against a fresh
-SQLite database:
+The script `script/core_loop.rb` now resolves the declaration and services
+through `Railtracks.retention`. It builds the plan for a new subject, executes
+it, writes the receipt and proves that the personal values are gone while the
+row survives. It was run against a fresh SQLite database:
 
 ```sh
 RAILTRACKS_SQLITE_DATABASE="$TMPDIR/railtracks-quickstart.sqlite3" \
@@ -144,33 +168,33 @@ User.updated_at  category=metadata  action=retain  retention=7 years
 
 Plan
 ----
-User.email => pseudonymize (due 2027-01-01T17:42:51Z)
-User.name => delete (due 2027-01-01T17:42:51Z)
-User.subject_ref => pseudonymize (due 2033-11-30T17:42:51Z)
-User.id => retain (due 2033-11-30T17:42:51Z)
-User.created_at => retain (due 2033-11-30T17:42:51Z)
-User.updated_at => retain (due 2033-11-30T17:42:51Z)
+User.email => pseudonymize (due 2027-01-03T18:18:43Z)
+User.name => delete (due 2027-01-03T18:18:43Z)
+User.subject_ref => pseudonymize (due 2033-12-02T18:18:43Z)
+User.id => retain (due 2033-12-02T18:18:43Z)
+User.created_at => retain (due 2033-12-02T18:18:43Z)
+User.updated_at => retain (due 2033-12-02T18:18:43Z)
 Plan frozen: true
 
 Subject row before erasure
 --------------------------
 {
   "id": 1,
-  "email": "person-dd484f26@example.test",
+  "email": "person-497de66f@example.test",
   "name": "Example Person",
-  "created_at": "2026-12-02 17:42:51 UTC",
-  "updated_at": "2026-12-02 17:42:51 UTC",
-  "subject_ref": "demo-6a0d2c88ce41ed41"
+  "created_at": "2026-12-04 18:18:43 UTC",
+  "updated_at": "2026-12-04 18:18:43 UTC",
+  "subject_ref": "demo-cf3c4f85dda01452"
 }
 
 Evidence record
 ---------------
 {
   "id": 1,
-  "subject_token": "railtracks:1bdca5bd751839c163e7c52ebcf3b70c581c8f2ede625b33fb60a878134b9467",
+  "subject_token": "railtracks:6346998cb01453910b9c784fba7a709ef7805c0143d329c519267a9d7a7d3768",
   "model": "User",
-  "schema_fingerprint": "7a5fcd2865c54870cb50e0acb18d883b082b5b80d303799c09d21d8515ff2807",
-  "idempotency_key": "demo-6fb5d69c2dceb44d",
+  "schema_fingerprint": "c70ef6d055fa401aaa94df915be36bb6e93a51f4124d8946e815407b73a9e0b0",
+  "idempotency_key": "demo-7b607e46e8c893c3",
   "actions": [
     {
       "column": "created_at",
@@ -197,20 +221,20 @@ Evidence record
       "action": "retained"
     }
   ],
-  "completed_at": "2026-12-02T17:42:51.553Z",
-  "fingerprint": "3f24d5c07eee7780f95226d77c284559245a091c34f7bb3ee3805e54fc21f766",
-  "signature": "a83fea836c7412881b941af32fba1103789a5f075eae0adfa95201d479853bd2"
+  "completed_at": "2026-12-04T18:18:43.962Z",
+  "fingerprint": "0ab5e9e4a6328705a872edec41be4bbbf471a27343f2c3867b27f4b9e98b7d14",
+  "signature": "fb272323682ea1b3719b15513cb9143b1d33799d15e419a33338867f62699009"
 }
 
 Subject row after erasure
 -------------------------
 {
   "id": 1,
-  "email": "erased-5ed85fb5651e5daf9a748b8ea9728fc960b49efe8c37e34086712088f78490f9",
+  "email": "erased-a7fd0181023828990a2e6d1c14d6a0aca178d196af9d03965a7a6c2ce554b0a1",
   "name": null,
-  "created_at": "2026-12-02 17:42:51 UTC",
-  "updated_at": "2026-12-02 17:42:51 UTC",
-  "subject_ref": "railtracks:1bdca5bd751839c163e7c52ebcf3b70c581c8f2ede625b33fb60a878134b9467"
+  "created_at": "2026-12-04 18:18:43 UTC",
+  "updated_at": "2026-12-04 18:18:43 UTC",
+  "subject_ref": "railtracks:6346998cb01453910b9c784fba7a709ef7805c0143d329c519267a9d7a7d3768"
 }
 
 Verification
@@ -225,6 +249,7 @@ retained columns unchanged                 true
 receipt verifies against the secret        true
 receipt is still stored                    true
 evidence row count                         1
+
 Core loop verified.
 ```
 
@@ -255,10 +280,13 @@ the time before hashing so the two never diverge.
   tested, but the test suite does not run a sustained race between many
   executors.
 - **No arbitrary association graph.** Only the declared `User has_many :notes`
-  workflow is implemented.
+  workflow is implemented, and it stays in the demo application.
 - **No ActiveStorage, external API or background-job adapter.**
 - **No web surface.** There is no route to erase, read or delete receipts, so
   there is no authenticated endpoint to test.
 - **No key rotation.** Receipts signed with a previous secret fail verification
   unless that secret is still available.
 - **No performance or scale benchmark.** The suite uses small fixtures.
+- **CI matrix not executed in this local run.** Rails 7.2 and 8.1 passed
+  locally; Rails 8.0 on Ruby 4.0 hit the ActiveRecord 8.0 `json` limitation
+  described above. The GitHub Actions matrix covers Ruby 3.2–3.4.
