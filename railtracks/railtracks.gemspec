@@ -31,11 +31,11 @@ Gem::Specification.new do |spec|
 
   spec.metadata = {
     "source_code_uri" => "https://github.com/Sifr-Dev/Railtracks",
-    "changelog_uri" => "https://github.com/Sifr-Dev/Railtracks/blob/main/CHANGELOG.md",
+    "changelog_uri" => "https://github.com/Sifr-Dev/Railtracks/blob/main/railtracks/CHANGELOG.md",
     "documentation_uri" => "https://github.com/Sifr-Dev/Railtracks/tree/main/railtracks/docs",
     "rubygems_mfa_required" => "true"
   }
 
-  spec.add_dependency "activerecord", "~> 8.1.3.1"
-  spec.add_dependency "railties", "~> 8.1.3.1"
+  spec.add_dependency "activerecord", ">= 7.2"
+  spec.add_dependency "railties", ">= 7.2"
 end
