@@ -21,7 +21,7 @@ module Railtracks
         { model: "User", column: "email", category: :contact, action: :delete, retention: "30 days", justification: nil }
       ])
       plan = registry.plan(subject: "subject-1", as_of: Time.utc(2026, 1, 1, 12))
-      assert_equal "2025-01-06T12:00:00Z", plan.first[:due_at]
+      assert_equal "2026-01-31T12:00:00Z", plan.first[:due_at]
       assert plan.frozen?
       assert plan.first.frozen?
     end
