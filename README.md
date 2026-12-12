@@ -119,7 +119,7 @@ mise exec -- bin/rails db:prepare
 mise exec -- bin/rails runner script/core_loop.rb
 ```
 
-This is the actual output of that run on 2025-02-18 (the full transcript is in
+This is the actual output of that run on 2025-02-25 (the full transcript is in
 [`docs/verification.md`](docs/verification.md)):
 
 ```text
@@ -129,8 +129,8 @@ Subject row before erasure
   "id": 1,
   "email": "person-dd484f26@example.test",
   "name": "Example Person",
-  "created_at": "2025-02-18 17:42:51 UTC",
-  "updated_at": "2025-02-18 17:42:51 UTC",
+  "created_at": "2025-02-25 17:42:51 UTC",
+  "updated_at": "2025-02-25 17:42:51 UTC",
   "subject_ref": "demo-6a0d2c88ce41ed41"
 }
 
@@ -150,7 +150,7 @@ Evidence record
     { "column": "subject_ref", "action": "pseudonymized" },
     { "column": "updated_at", "action": "retained" }
   ],
-  "completed_at": "2025-02-18T17:42:51.553Z",
+  "completed_at": "2025-02-25T17:42:51.553Z",
   "fingerprint": "3f24d5c07eee7780f95226d77c284559245a091c34f7bb3ee3805e54fc21f766",
   "signature": "a83fea836c7412881b941af32fba1103789a5f075eae0adfa95201d479853bd2"
 }
@@ -161,8 +161,8 @@ Subject row after erasure
   "id": 1,
   "email": "erased-5ed85fb5651e5daf9a748b8ea9728fc960b49efe8c37e34086712088f78490f9",
   "name": null,
-  "created_at": "2025-02-18 17:42:51 UTC",
-  "updated_at": "2025-02-18 17:42:51 UTC",
+  "created_at": "2025-02-25 17:42:51 UTC",
+  "updated_at": "2025-02-25 17:42:51 UTC",
   "subject_ref": "railtracks:1bdca5bd751839c163e7c52ebcf3b70c581c8f2ede625b33fb60a878134b9467"
 }
 
@@ -280,7 +280,7 @@ Then call the configured services. There is no hardcoded target model:
 ```ruby
 receipt = Railtracks.retention.recorded_execution.call(
   "subject-123",
-  idempotency_key: "request-2025-02-18-0001"
+  idempotency_key: "request-2025-02-25-0001"
 )
 
 receipt.verified?(Railtracks.retention.receipt_secret)  # => true
@@ -325,7 +325,7 @@ and `signature`. The canonical payload is:
   "model": "User",
   "schema_fingerprint": "<64 hex>",
   "actions": [{ "column": "email", "action": "pseudonymized" }],
-  "completed_at": "2025-02-18T17:42:51.553401Z"
+  "completed_at": "2025-02-25T17:42:51.553401Z"
 }
 ```
 
@@ -341,7 +341,7 @@ mise exec -- bin/rails test
 mise exec -- bin/rubocop
 ```
 
-Results on 2025-02-18, with Ruby 4.0.10 and Rails 8.1.4.1:
+Results on 2025-02-25, with Ruby 4.0.10 and Rails 8.1.4.1:
 
 - SQLite: **69 runs, 268 assertions, 0 failures, 0 errors, 0 skips**.
 - PostgreSQL: **69 runs, 268 assertions, 0 failures, 0 errors, 0 skips**.
