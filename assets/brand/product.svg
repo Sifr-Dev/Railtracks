@@ -1,16 +1,1 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip0_4_5674)">
-<path d="M64 0H0V64H64V0Z" fill="#020307"/>
-<path d="M64 0H0V64H64V0Z" fill="#E8EDE9"/>
-<path d="M6.66663 56V8H57.3333V56H46.6666V18.6667H17.3333V56H6.66663Z" fill="#020307"/>
-<path d="M46.6667 24H17.3334V29.3333H46.6667V24Z" fill="#020307"/>
-<path d="M46.6667 34.6667H17.3334V40H46.6667V34.6667Z" fill="#020307"/>
-<path d="M46.6667 45.3333H17.3334V50.6666H46.6667V45.3333Z" fill="#020307"/>
-<path d="M35.7334 28.2667H28.2667V35.7333H35.7334V28.2667Z" fill="#E8EDE9"/>
-</g>
-<defs>
-<clipPath id="clip0_4_5674">
-<rect width="64" height="64" fill="white"/>
-</clipPath>
-</defs>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="railtracks emblem"><rect x="2" y="2" width="96" height="96" rx="2" fill="#FFFFFF" stroke="#11131A" stroke-width="4"/><rect x="24" y="16" width="10" height="68" fill="#0D0F17"/><rect x="66" y="16" width="10" height="68" fill="#0D0F17"/><rect x="18" y="28" width="64" height="8" fill="#2346F5"/><rect x="18" y="48" width="64" height="8" fill="#DC3522"/><rect x="18" y="68" width="64" height="8" fill="#2346F5"/></svg>
