@@ -356,39 +356,12 @@ Results on 2025-02-25, with Ruby 4.0.10 and Rails 8.1.4.1:
 The full transcript, the migration output and the gaps are in
 [`docs/verification.md`](docs/verification.md).
 
-## What it does not do
-
-- Erase backups, replicas, snapshots, WAL files, free pages or third-party
-  systems.
-- Overwrite physical storage or provide media sanitisation.
-- Discover arbitrary associations, polymorphic relations, join tables or
-  denormalised copies.
-- Erase ActiveStorage attachments, search indexes, caches or queue payloads.
-- Run erasures in a background job with the same receipt guarantees.
-- Export a signed evidence bundle for an auditor.
-- Rotate keys while keeping historical receipts verifiable.
-- Provide an authenticated operator surface or multi-tenant authorization.
-- Decide whether a declaration or retention period is lawful. It is a technical
-  control, not legal advice.
-
-## Limits
-
-The short version: a receipt proves what this application executed and recorded.
-It does not prove that every copy is gone. Coverage is limited to the model
-classes and associations you give it; a declaration can be complete and still
-wrong; `delete` sets a column to `NULL` rather than deleting the row; the HMAC
-depends on a secret and a trustworthy database operator; and retention is fixed
-duration arithmetic, not a legal calendar.
-
-Read [`docs/limits.md`](docs/limits.md) before relying on the output.
-
 ## Documentation
 
 - [`docs/architecture.md`](docs/architecture.md): declarations, planner, executor,
   evidence format and trust boundary.
 - [`docs/verification.md`](docs/verification.md): commands, real output and what
   is not covered.
-- [`docs/limits.md`](docs/limits.md): scope, storage and integrity limits.
 - [`docs/ar/`](docs/ar/): the same deep documents in Arabic.
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/railtracks/">Railtracks</a> · part of <a href="https://sifr.is-a.dev">Sifr</a> · <a href="assets/brand/README.md">Brand assets</a></sub></p>

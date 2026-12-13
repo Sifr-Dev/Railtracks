@@ -129,7 +129,6 @@ Railtracks.retention.execution(model: "Account").call("subject-123")
 - [Install](docs/install.md)
 - [Configuration](docs/configuration.md)
 - [Security model](docs/security-model.md)
-- [Limits](docs/limits.md)
 - [Upgrade](docs/upgrade.md)
 - [Migrating from the demo application](docs/migration-from-demo.md)
 
