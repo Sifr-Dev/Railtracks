@@ -370,4 +370,4 @@ The full transcript, the migration output and the gaps are in
 
 MIT. See [`LICENSE`](LICENSE).
 
-Copyright (c) 2026 Mohamed Salahy
+Copyright (c) 2026 Mohamed Salahi
