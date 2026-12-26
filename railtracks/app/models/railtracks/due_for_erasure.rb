@@ -10,13 +10,13 @@ module Railtracks
   # Every stored receipt lands in exactly one of three buckets in the returned
   # Report:
   #
-  # * `entries` — the receipt verifies against the secret and its model has a
+  # * `entries` - the receipt verifies against the secret and its model has a
   #   declaration, so a due date can be computed. Only these are "due" answers.
-  # * `unverifiable` — the stored row does not match its own HMAC and
+  # * `unverifiable` - the stored row does not match its own HMAC and
   #   fingerprint. A row edited by someone who bypassed the append-only
   #   triggers, or a query run with the wrong secret, fails verification here
   #   instead of being reported as ordinary due evidence.
-  # * `undatable` — the receipt is intact but its model no longer has a
+  # * `undatable` - the receipt is intact but its model no longer has a
   #   declaration, so the current declaration set cannot say when it is due.
   #
   # Earlier versions dropped the last two categories with `next unless

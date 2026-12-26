@@ -125,8 +125,8 @@ receipt table. The receipt never stores the original subject reference.
 
 ## Executor
 
-`Railtracks::ErasureExecution#call(subject_ref, model:)` — where `model:` comes
-from `Railtracks.retention.target_model` or an explicit argument — performs these
+`Railtracks::ErasureExecution#call(subject_ref, model:)` - where `model:` comes
+from `Railtracks.retention.target_model` or an explicit argument - performs these
 steps in order:
 
 1. Validate that the target model is loaded and fully declared.
