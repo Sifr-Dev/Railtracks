@@ -5,7 +5,7 @@ require_relative "lib/railtracks/version"
 Gem::Specification.new do |spec|
   spec.name        = "railtracks"
   spec.version     = Railtracks::VERSION
-  spec.authors     = [ "Mohamed Salahy" ]
+  spec.authors     = [ "Mohamed Abdullah Salahi" ]
   spec.email       = [ "Salahy@tutanota.com" ]
 
   spec.summary     = "Opt-in Rails tracks for data lifecycle and operational guarantees."

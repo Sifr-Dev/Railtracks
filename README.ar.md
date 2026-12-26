@@ -311,13 +311,13 @@ mise exec -- bin/rubocop
   لا يغطيه الاختبار.
 - [`docs/ar/`](docs/ar/): الوثائق العميقة نفسها بالعربية.
 
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/railtracks/">Railtracks</a> · part of <a href="https://sifr.is-a.dev">Sifr</a> · <a href="assets/brand/README.md">Brand assets</a></sub></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://salahi.dev/work/railtracks">Railtracks</a> · part of <a href="https://salahi.dev">Sifr</a> · <a href="assets/brand/README.md">Brand assets</a></sub></p>
 
 ## الترخيص
 
 MIT. راجع [`LICENSE`](LICENSE).
 
-حقوق النشر (c) 2026 Mohamed Salahy
+حقوق النشر (c) 2026 Mohamed Abdullah Salahi
 
 ---
 
